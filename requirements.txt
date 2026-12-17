@@ -1,0 +1,16 @@
+# Python 3.12.3, WSL2 Ubuntu-24.04. 전체 잠금 목록: requirements.lock.txt
+mujoco==3.17.0
+torch==2.15.0
+torchvision==0.29.2
+torchcodec==0.17.0
+av==15.1.0
+numpy==2.5.5
+scipy==1.18.1
+trimesh==5.2.5
+pycollada==0.9.3
+xacro==2.2.0
+ImageIO==2.38.2
+imageio-ffmpeg==0.8.2
+opencv-python-headless==4.14.0.94
+pytest==9.2.0
+lerobot[dataset,training]==0.7.1
