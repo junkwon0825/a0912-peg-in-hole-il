@@ -150,13 +150,13 @@ def build_scene():
     s.visual.headlight.ambient = [.35, .35, .35]
     s.visual.headlight.diffuse = [.25, .25, .25]
     s.visual.headlight.specular = [0, 0, 0]
-    w.add_light(name="key", pos=[.2, -.8, 2.0], dir=[.2, .4, -1], diffuse=[.55, .55, .55],
+    w.add_light(name="key", pos=[1.0, .15, 1.6], dir=[-.4, -.1, -1], diffuse=[.55, .55, .55],
                 type=mujoco.mjtLightType.mjLIGHT_DIRECTIONAL, castshadow=True)
-    eye, at = np.array([1.15, 0.0, 0.62]), np.array([.48, 0, 0.04])
+    eye, at = np.array([1.02, 0.0, 0.58]), np.array([.47, 0, 0.05])
     zax = (eye - at) / np.linalg.norm(eye - at)
     xax = np.cross([0, 0, 1], zax)
     xax /= np.linalg.norm(xax)
-    w.add_camera(name="front", pos=eye, xyaxes=np.r_[xax, np.cross(zax, xax)], fovy=42)
+    w.add_camera(name="front", pos=eye, xyaxes=np.r_[xax, np.cross(zax, xax)], fovy=37)
     w.add_camera(name="overview", pos=[1.7, -1.45, 1.1], xyaxes=[.72, .69, 0, -.28, .29, .9], fovy=45)
     s.visual.global_.offwidth, s.visual.global_.offheight = 1280, 960
 

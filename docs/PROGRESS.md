@@ -34,3 +34,7 @@
 - a는 충돌을 끈 상태에서 측정(±360° 단일 관절 sweep은 작업대를 지나가므로). 충돌은 d, e에서 확인.
 - a, b의 오차 0은 이상적인 중력보상과 무마찰 모델 때문이며 실제 로봇 성능을 뜻하지 않는다.
 - 첫 실행 실패 이력: 관절 한계 초과 0.104 rad → solref/solimp 강화로 0.0209 → 손목 armature 0.1→0.2로 0.0116. d는 열린 손가락 끝이 TCP보다 높아 작업대에 닿지 않던 테스트 명령을 수정. 판정 기준은 바꾸지 않음.
+
+## Phase 2 — 작업 환경 (2026-12-17) : Gate 2 통과
+- `python -m pytest tests` 7개 통과: 구멍 안 텔레포트 True / 구멍 위·공중·작업대·구멍 옆·그리퍼 닫힘·시간 초과 False / reset 재현성.
+- `python scripts/check_env_images.py`: seed 5개 이미지 outputs/reset_images/ (왼쪽 front, 오른쪽 wrist). 카메라 2대 렌더 포함 37.9 step/s.
