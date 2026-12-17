@@ -74,6 +74,16 @@ def classify(trace):
     return "misaligned" if trace[held[-1]]["xy_dist"] < 0.03 else "dropped_in_transfer"
 
 
+def insertion_error(trace):
+    """Peg-hole xy distance [mm] when the held peg first comes down to 6 mm above the hole top, else None."""
+    lifted = False
+    for i in trace:
+        lifted |= i["grasped"] and i["depth"] < -0.02
+        if lifted and i["touch"] and i["depth"] > -0.006 and i["xy_dist"] < 0.03:
+            return i["xy_dist"] * 1000
+    return None
+
+
 def rollout(env, policy, seed, on_step=None):
     obs = env.reset(seed)
     policy.reset()
@@ -93,12 +103,14 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", type=Path, default=C.OUTPUTS / "train/act_peg/checkpoints/last/pretrained_model")
     ap.add_argument("--split", choices=["val", "test"], default="val")
-    ap.add_argument("--conditions", nargs="+", default=["id", "ood"], choices=["id", "ood"])
-    ap.add_argument("--n", type=int, default=50)
+    ap.add_argument("--conditions", nargs="+", default=None, choices=["id", "ood"])
+    ap.add_argument("--n", type=int, help="default: 30 for val (seeds 50000-50029), 50 for test")
     ap.add_argument("--n-action-steps", type=int)
     ap.add_argument("--ensemble", type=float)
     ap.add_argument("--tag", default="")
     a = ap.parse_args()
+    a.n = a.n or (30 if a.split == "val" else 50)
+    a.conditions = a.conditions or (["id"] if a.split == "val" else ["id", "ood"])
     a.ckpt = a.ckpt.resolve()  # 'last' is a moving symlink: pin and record the real step
     policy = Policy(a.ckpt, a.n_action_steps, a.ensemble)
     start = VAL_SEED_START if a.split == "val" else C.EVAL_SEED_START
@@ -117,6 +129,7 @@ if __name__ == "__main__":
             i = tr[-1]
             rows.append({"condition": cond, "seed": s, "success": int(i["success"]),
                          "time_s": i["t"] / C.CONTROL_HZ, "failure": "" if i["success"] else classify(tr),
+                         "insert_xy_mm": insertion_error(tr),
                          "final_xy_mm": round(i["xy_dist"] * 1000, 2), "final_depth_mm": round(i["depth"] * 1000, 2),
                          "max_wall_pen_mm": round(max(x["wall_pen"] for x in tr) * 1000, 2),
                          "peg_x": round(tr[0]["peg_pos"][0], 4), "peg_y": round(tr[0]["peg_pos"][1], 4),
@@ -125,11 +138,13 @@ if __name__ == "__main__":
         r = [x for x in rows if x["condition"] == cond]
         ok = [x for x in r if x["success"]]
         lo, hi = wilson(len(ok), len(r))
-        summary[cond] = {"success": len(ok), "n": len(r), "rate": len(ok) / len(r), "wilson95": [lo, hi],
+        e = [x["insert_xy_mm"] for x in r if x["insert_xy_mm"] is not None]
+        summary[cond] = {"insert_xy_mm": {"n": len(e), "mean": float(np.mean(e)) if e else None,
+                                          "median": float(np.median(e)) if e else None}, "success": len(ok), "n": len(r), "rate": len(ok) / len(r), "wilson95": [lo, hi],
                          "mean_time_s": float(np.mean([x["time_s"] for x in ok])) if ok else None,
                          "failures": dict(Counter(x["failure"] for x in r if not x["success"]))}
         print(f"{cond}: {len(ok)}/{len(r)} = {len(ok) / len(r):.1%}  95% CI [{lo:.1%}, {hi:.1%}]  "
-              f"mean time {summary[cond]['mean_time_s']}  failures {summary[cond]['failures']}  "
+              f"mean time {summary[cond]['mean_time_s']}  failures {summary[cond]['failures']}  insert xy {summary[cond]['insert_xy_mm']}  "
               f"({time.time() - t0:.0f} s)", flush=True)
     with open(out / f"{name}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, rows[0].keys())

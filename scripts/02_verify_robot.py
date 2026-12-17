@@ -13,6 +13,8 @@ import imageio.v2 as imageio
 import mujoco
 import numpy as np
 
+sys.path.insert(0, str(ROOT / "scripts"))
+import check_arm_contact as AC  # noqa: E402
 from peginhole.ik import ARM_JOINTS, DLSIK, down_rotation
 
 XML = ROOT / "assets/a0912_2f85.xml"
@@ -86,17 +88,55 @@ def reset(m, q=HOME):
     return d
 
 
-# ---- a. joint sweep (contacts off: a full +-360 deg single-joint sweep necessarily passes through
-#         the table; this check is about actuators and limits, contact is checked in d/e) ----------
-ma = load()
-ma.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
-static, moving, over = [], [], []
+# ---- a. joint sweep, full physics: mj_step + position actuators, contacts ON -----------------------
+# a1: every joint over its whole range from a pose in which the sweep touches nothing (tracking, limits).
+RANGES = np.array([m.jnt_range[m.joint(n).id] for n in ARM_JOINTS])
+
+
+def ncon_arm(d):
+    return any(AC.group_of(m, g) for c in d.contact[:d.ncon] for g in (c.geom1, c.geom2))
+
+
+def sweep_span(j, q, n=145):
+    """Largest contact-free interval of joint j around q[j] (geometry only, used to choose the test pose)."""
+    d, grid = mujoco.MjData(m), np.linspace(*RANGES[j], n)
+    free = []
+    for v in grid:
+        d.qpos[qadr] = q; d.qpos[qadr[j]] = v
+        mujoco.mj_forward(m, d)
+        free.append(not ncon_arm(d))
+    i = int(np.abs(grid - q[j]).argmin())
+    if not free[i]:
+        return 0, 0
+    a = b = i
+    while a > 0 and free[a - 1]: a -= 1
+    while b < n - 1 and free[b + 1]: b += 1
+    return grid[a], grid[b]
+
+
+rng = np.random.default_rng(0)
+touched = []
+static, moving, over, spans, contact_off_limits = [], [], [], [], []
 for j, name in enumerate(ARM_JOINTS):
-    jl, jh = ma.jnt_range[ma.joint(name).id]
-    q0 = HOME.copy(); q0[j] = jl
-    d = reset(ma, q0)
-    run(ma, d, .5)
-    err_m, st = [0.0], 0.0
+    best = (-1, None, None)
+    for k in range(400):
+        q = np.zeros(6) if k == 0 else rng.uniform(np.maximum(RANGES[:, 0], -2.6), np.minimum(RANGES[:, 1], 2.6))
+        s0, s1 = sweep_span(j, q, 49)
+        if s1 - s0 > best[0]:
+            s0, s1 = sweep_span(j, q)
+            if s1 - s0 > best[0]:
+                best = (s1 - s0, q, (s0, s1))
+        if best[0] >= np.ptp(RANGES[j]) - 1e-6:
+            break
+    _, qt, (jl, jh) = best
+    full = jh - jl >= np.ptp(RANGES[j]) - 1e-6
+    if not full:  # stay clear of the obstacle that ends the free interval
+        jl, jh = (jl if jl == RANGES[j, 0] else jl + .05), (jh if jh == RANGES[j, 1] else jh - .05)
+    spans.append((jh - jl) / np.ptp(RANGES[j]))
+    q0 = qt.copy(); q0[j] = jl
+    d = reset(m, q0)
+    run(m, d, .5)
+    err_m, st, hit = [0.0], 0.0, [False]
     stops = np.linspace(jl, jh, 5)
     for p0, p1 in zip(stops[:-1], stops[1:]):  # drive at 1.5 rad/s, then dwell 1 s and read the error
         T = (p1 - p0) / 1.5
@@ -106,33 +146,98 @@ for j, name in enumerate(ARM_JOINTS):
 
         def each():
             err_m[0] = max(err_m[0], np.abs(d.qpos[qadr] - d.ctrl[:6]).max())
-        run(ma, d, T, ctrl, rec, f"a. {name} sweep {np.rad2deg(jl):.0f}..{np.rad2deg(jh):.0f} deg (4x)", each, speed=4)
+            hit[0] |= ncon_arm(d)
+        run(m, d, T, ctrl, rec, f"a1. {name} {np.rad2deg(jl):.0f}..{np.rad2deg(jh):.0f} deg, contacts on (6x)", each, speed=6)
         d.ctrl[j] = p1
-        run(ma, d, 1.0)
+        run(m, d, 1.0)
         st = max(st, np.abs(d.qpos[qadr] - d.ctrl[:6]).max())
     moving.append(err_m[0])
+    touched.append(hit[0])
     static.append(st)
     # out-of-range command, actuator clamp on, then clamp off so only the joint limit can stop it
     ov = []
     for clamp in (1, 0):
-        ma.actuator_ctrllimited[j] = clamp
-        for lim, sgn in ((jl, -1), (jh, 1)):
-            q0 = HOME.copy(); q0[j] = lim - sgn * .1
-            d = reset(ma, q0)
+        m.actuator_ctrllimited[j] = clamp
+        for lim, sgn in ((RANGES[j, 0], -1), (RANGES[j, 1], 1)):
+            if lim not in (jl, jh):
+                continue  # this end of the range is blocked by the table in every sampled pose
+            q0 = qt.copy(); q0[j] = lim - sgn * .1
+            d = reset(m, q0)
             d.ctrl[j] = lim + sgn * .3
             mx = [-9.0]
 
             def each2():
                 mx[0] = max(mx[0], sgn * (d.qpos[qadr[j]] - lim))
-            run(ma, d, 1.5, each=each2)
+            run(m, d, 1.5, each=each2)
             ov.append(mx[0])
-    ma.actuator_ctrllimited[j] = 1
-    over.append(ov)
-    print(f"   {name}: moving err {moving[-1]:.4f}  static err {st:.5f}  past-limit clamp {max(ov[:2]):+.4f}"
-          f"  no-clamp {max(ov[2:]):+.4f} rad")
-report("a_sweep", max(static) < LIM_TRACK and max(map(max, over)) < LIM_OVERSHOOT,
-       f"static err max {max(static):.5f} rad, moving err max {max(moving):.4f} rad @1.5 rad/s, "
-       f"past limit max {max(max(o[:2]) for o in over):+.4f} (ctrl clamp) / {max(max(o[2:]) for o in over):+.4f} rad (joint limit only)")
+    m.actuator_ctrllimited[j] = 1
+    untested = [(lim, sgn) for lim, sgn in ((RANGES[j, 0], -1), (RANGES[j, 1], 1)) if lim not in (jl, jh)]
+    mc = load()  # limits the arm cannot physically reach (table / self collision): contacts off, last 0.1 rad only
+    mc.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
+    mc.actuator_ctrllimited[j] = 0
+    for lim, sgn in untested:
+        q0 = qt.copy(); q0[j] = lim - sgn * .1
+        d = reset(mc, q0)
+        d.ctrl[j] = lim + sgn * .3
+        mx = [-9.0]
+        run(mc, d, 1.5, each=lambda: mx.__setitem__(0, max(mx[0], sgn * (d.qpos[qadr[j]] - lim))))
+        ov.append(mx[0])
+    over.append(max(ov))
+    contact_off_limits += [f"{name}{'+' if sgn > 0 else '-'}" for _, sgn in untested]
+    print(f"   {name}: {spans[-1]:.0%} of range  moving err {moving[-1]:.4f}  static err {st:.5f}  past-limit {over[-1]:+.4f} rad"
+          f"  free {np.rad2deg(jl):.0f}..{np.rad2deg(jh):.0f} deg  touched {hit[0]}", flush=True)
+report("a_sweep", max(static) < LIM_TRACK and max(over) < LIM_OVERSHOOT and not any(touched),
+       f"contacts on, contact-free part of each range ({', '.join(f'J{i + 1} {x:.0%}' for i, x in enumerate(spans))}); static err max {max(static):.5f} rad, "
+       f"moving err max {max(moving):.4f} rad @1.5 rad/s, past limit max {max(over):+.4f} rad "
+       f"(limits blocked by table/self collision, checked with contacts off: {', '.join(contact_off_limits)})")
+
+# a2: sweeps that run into the table. The table has to stop the arm.
+probe, stops_log = AC.Probe(m), []
+D = np.deg2rad
+CASES = [("home", HOME, j, sg) for j in range(6) for sg in (-1, 1)] + [
+    ("stretched", D([0, 45, 40, 0, 0, 0]), 1, 1), ("stretched", D([0, 45, 40, 0, 0, 0]), 2, 1),
+    ("elbow low", D([0, 60, -40, 0, 0, 0]), 1, 1), ("wrist", D([0, 45, 70, 0, -20, 0]), 4, 1)]
+for pose, qs, j, sgn in CASES:
+    name = ARM_JOINTS[j]
+    d = reset(m, qs)
+    if ncon_arm(d):
+        raise RuntimeError(f"start pose '{pose}' already in contact")
+    tgt, held, worst, who = qs[j], 0.0, 0.0, set()
+    end, step = np.clip(qs[j] + sgn * np.pi, *RANGES[j]), 1.0 * m.opt.timestep  # 1 rad/s
+    first, k = 0, 0
+    while k < int(6 / m.opt.timestep):
+        if not first or held < .3:  # keep commanding 0.3 rad beyond the first table contact
+            tgt = tgt + sgn * step if sgn * (end - tgt) > step else end
+            held += step if first else 0
+        elif k - first > int(1.5 / m.opt.timestep):
+            break
+        d.ctrl[j] = tgt
+        mujoco.mj_step(m, d)
+        con = probe.table_contacts(d)
+        if con and not first:
+            first, q_hit = k + 1, d.qpos[qadr[j]]
+        for w, pen, _ in con:
+            who.add(w); worst = max(worst, pen)
+        if k % 5 == 0:  # every link, whether or not MuJoCo reports a contact
+            worst = max([worst] + [probe.depth_in_table(d, w) for w in AC.ARM[1:] + ["gripper"]])
+        if k % 40 == 0:
+            rec.frame(m, d, f"a2. {pose}: {name} {'+' if sgn > 0 else '-'} (2x)"
+                      + (f"  STOPPED BY TABLE: {', '.join(sorted(who))}" if first else ""))
+        if not first and tgt == end and abs(d.qpos[qadr[j]] - end) < .01:
+            break
+        k += 1
+    log = {"pose": pose, "joint": name, "dir": sgn, "links": sorted(who), "pen_mm": worst}
+    if first:
+        log.update(commanded_rad=float(abs(tgt - q_hit)), moved_rad=float(sgn * (d.qpos[qadr[j]] - q_hit)),
+                   final_torque_frac=float((np.abs(d.qfrc_actuator[vadr]) / m.jnt_actfrcrange[[m.joint(n).id for n in ARM_JOINTS], 1]).max()))
+        print(f"   {pose} {name} {sgn:+d}: table contact {sorted(who)}, max penetration {worst:.2f} mm, commanded "
+              f"{log['commanded_rad']:.2f} rad past contact, moved {log['moved_rad']:+.3f} rad, torque/limit {log['final_torque_frac']:.2f}", flush=True)
+    stops_log.append(log)
+hits = [x for x in stops_log if x["links"]]
+report("a_table_stop", len(hits) >= 3 and max(x["pen_mm"] for x in stops_log) < LIM_PEN,
+       f"{len(hits)} of {len(CASES)} sweeps reach the table, max penetration over all sweeps "
+       f"{max(x['pen_mm'] for x in stops_log):.2f} mm")
+results["a_table_stop"]["sweeps"] = stops_log
 
 # ---- b. home hold --------------------------------------------------------------------------------
 d = reset(m)
@@ -206,6 +311,12 @@ run(m, d, 3.5, press, rec, "d. press fingertips on table", each_d)
 touched = any(tab in (c.geom1, c.geom2) for c in d.contact[:d.ncon])
 report("d_contact", touched and pen[0] < LIM_PEN and not home_con,
        f"max penetration {pen[0]:.2f} mm (command 5 mm below table), home contacts {home_con}")
+
+arm = AC.run_all(m)
+reach = [o for o in arm.values() if o["reachable"]]
+report("d_arm_contact", AC.passed(arm), f"{len(reach)} links pushed into the table, max penetration "
+       f"{max(max(o['pen_mm'], o['vertex_mm']) for o in reach):.2f} mm (command about 50 mm below)")
+results["d_arm_contact"]["links"] = arm
 
 
 # ---- e. pick a 40 mm box ---------------------------------------------------------------------------

@@ -147,6 +147,17 @@ def build_scene():
     for k, (x, y) in enumerate([(.25, -.45), (.25, .45), (.85, -.45), (.85, .45)]):
         w.add_geom(name=f"table_leg{k}", type=S.mjGEOM_BOX, size=[.025, .025, .355], pos=[x, y, -.395],
                    rgba=[.4, .4, .4, 1])
+    # Robot-table contacts get their own stiff pairs. With the default (0.02 s) the fingers sank 3.4 mm into
+    # the table when the arm pushed at full torque. Pairs leave every peg contact untouched.
+    k = 0
+    for b in s.bodies:
+        if b.name.startswith(("link_", "g_")):
+            for gm in b.geoms:
+                if gm.contype and gm.priority == 0:  # the finger pads are already stiff
+                    if not gm.name:
+                        gm.name, k = f"{b.name}_col{k}", k + 1
+                    s.add_pair(name=f"table_{gm.name}", geomname1="table", geomname2=gm.name, condim=3,
+                               friction=[1, 1, .005, .0001, .0001], solref=[.004, 1], solimp=[.95, .99, .001, .5, 2])
     s.visual.headlight.ambient = [.35, .35, .35]
     s.visual.headlight.diffuse = [.25, .25, .25]
     s.visual.headlight.specular = [0, 0, 0]

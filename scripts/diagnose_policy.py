@@ -83,6 +83,10 @@ for src, seeds in (("train", range(a.n)), ("val", range(ev.VAL_SEED_START, ev.VA
             score("dataset", ts, chunks([f["observation.state"].numpy() for f in F],
                                         hwc("observation.images.front"), hwc("observation.images.wrist")), act, ph)
 res = {}
+for src in ("dataset", "train", "val"):  # signed mean over all first actions: a shared offset, not scatter
+    e = np.concatenate([err[src][k] for k in err[src] if k[1] == 0])[:, :3] * 1000
+    res[f"bias/{src}"] = e.mean(0).round(2).tolist()
+    print(f"bias {src:8s} xyz mean {e.mean(0).round(2)} std {e.std(0).round(2)} mm, n={len(e)}")
 for (phase, h) in sorted(err["val"], key=lambda k: (k[1], ["approach", "descend", "grasp", "lift", "transfer", "align", "insert", "release", "retreat", "done"].index(k[0]))):
     row = {}
     for src in ("dataset", "train", "val"):
@@ -92,5 +96,5 @@ for (phase, h) in sorted(err["val"], key=lambda k: (k[1], ["approach", "descend"
                     round(float(np.median(np.abs(e[:, 2])) * 1000), 2), round(float(np.abs(e[:, 3]).mean()), 3), len(e)]
     res[f"h{h + 1}/{phase}"] = row
     print(f"h={h + 1:2d} {phase:9s} " + "  ".join(f"{k}: xy {v[0]:6.2f} (p90 {v[1]:6.2f}) z {v[2]:5.2f} grip {v[3]:.3f} n={v[4]}" for k, v in row.items()))
-out = C.OUTPUTS / "eval" / f"openloop_{a.ckpt.resolve().parent.name}.json"
+out = C.OUTPUTS / "eval" / f"openloop_{a.ckpt.resolve().parent.name}_n{a.n}.json"
 out.write_text(json.dumps(res, indent=1))
