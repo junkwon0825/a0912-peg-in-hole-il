@@ -6,3 +6,13 @@
 - **렌더링 EGL**: 동작 확인. 단 GL_RENDERER가 llvmpipe(CPU)이며 단순 장면 320x240에서 179 fps(실측). osmesa는 컨텍스트 생성 오류로 실패.
 - **시스템 ffmpeg 없음**(sudo 비밀번호 필요): imageio-ffmpeg 내장 바이너리와 PyAV를 사용. torchcodec 0.17.0은 import 성공.
 - **URDF 직접 변환**: doosan-robot2에 A0912 MJCF(mujoco_models/a0912)도 있으나 URDF에서 변환하고, MJCF는 교차 검증용으로만 사용.
+
+## Phase 1
+- **메시**: DAE 14개를 trimesh로 STL 변환(원본 좌표 mm, URDF scale 0.001 유지). visual과 collision 메시의 경계 상자가 같음을 빌드 때 검사하고 STL 한 벌을 공유. 충돌은 조각별 convex hull, 불안정이 없어 캡슐 단순화는 쓰지 않음.
+- **base_link**: 원본 xacro처럼 world 고정 조인트를 추가해 독립 body로 유지하고 base_link–link_1 충돌 쌍을 제외(MuJoCo는 부모가 정적이면 자동 제외하지 않음).
+- **처짐 방지 = gravcomp=1 + actuatorgravcomp**: 실제 제어기도 중력보상을 하고, 보상 토크가 URDF effort 한계 안에 포함됨. kp만 올리는 방식은 정상상태 오차가 남음.
+- **actuator**: kp 16000/16000/8000/2000x3, kv/kp=0.05 s로 통일해 모든 관절의 지연을 같게 함. kp, kv, armature(1.0/1.0/0.5/0.2x3)는 시뮬레이션 튜닝값이며 두산 사양이 아님.
+- **관절 한계와 토크 한계**는 URDF 값 그대로 사용.
+- **그리퍼**: menagerie 원본을 prefix `g_`로 attach. tendon 1, equality 3, actuator 1(ctrlrange 0~255)이 원본과 같은 값임을 비교 확인. cone=elliptic, impratio=10도 원본 설정.
+- **tcp site**: 간격 20 mm(peg 지름)일 때 패드 중심. 플랜지에서 154.7 mm. 손가락은 열리면 올라가고 닫히면 내려온다.
+- **좌표계**: z=0이 작업대 윗면이자 로봇 설치면. 손가락은 world x축 방향으로 닫힘(peg/hole이 y 방향으로 나뉘므로 옆 간섭이 적음).

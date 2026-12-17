@@ -1,0 +1,259 @@
+<mujoco model="a0912_2f85">
+  <compiler angle="radian"/>
+
+  <option impratio="10" integrator="implicitfast" cone="elliptic"/>
+
+  <visual>
+    <global offwidth="1280" offheight="960"/>
+    <headlight ambient="0.35 0.35 0.35" diffuse="0.25 0.25 0.25" specular="0 0 0"/>
+  </visual>
+
+  <default>
+    <default class="g_main">
+      <default class="g_2f85">
+        <mesh scale="0.001 0.001 0.001"/>
+        <joint axis="1 0 0"/>
+        <general biastype="affine"/>
+        <default class="g_driver">
+          <joint solreflimit="0.005" solimplimit="0.95 0.99" range="0 0.8" armature="0.005" damping="0.1"/>
+        </default>
+        <default class="g_follower">
+          <joint solreflimit="0.005" solimplimit="0.95 0.99" range="-0.872664 0.872664" armature="0.001" pos="0 -0.018 0.0065"/>
+        </default>
+        <default class="g_spring_link">
+          <joint stiffness="0.05" range="-0.296706 0.8" springref="2.62" armature="0.001" damping="0.00125"/>
+        </default>
+        <default class="g_coupler">
+          <joint solreflimit="0.005" solimplimit="0.95 0.99" range="-1.57 0" armature="0.001"/>
+        </default>
+        <default class="g_visual">
+          <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+        </default>
+        <default class="g_collision">
+          <geom type="mesh" group="3"/>
+          <default class="g_pad_box1">
+            <geom size="0.011 0.004 0.009375" type="box" priority="1" friction="0.7" solref="0.004" solimp="0.95 0.99" rgba="0.55 0.55 0.55 1"/>
+          </default>
+          <default class="g_pad_box2">
+            <geom size="0.011 0.004 0.009375" type="box" priority="1" friction="0.6" solref="0.004" solimp="0.95 0.99" rgba="0.45 0.45 0.45 1"/>
+          </default>
+        </default>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <texture type="skybox" colorspace="auto" name="sky" builtin="gradient" rgb1="0.75 0.82 0.9" rgb2="0.35 0.4 0.5" width="256" height="1536"/>
+    <material name="arm_white" rgba="0.92 0.92 0.94 1"/>
+    <material name="arm_metal" rgba="0.45 0.46 0.48 1"/>
+    <material name="g_metal" rgba="0.58 0.58 0.58 1"/>
+    <material name="g_silicone" rgba="0.1882 0.1882 0.1882 1"/>
+    <material name="g_gray" rgba="0.4627 0.4627 0.4627 1"/>
+    <material name="g_black" rgba="0.149 0.149 0.149 1"/>
+    <mesh name="A0912_0_0" content_type="model/stl" file="doosan_a0912/meshes/A0912_0_0.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_1_0" content_type="model/stl" file="doosan_a0912/meshes/A0912_1_0.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_1_1" content_type="model/stl" file="doosan_a0912/meshes/A0912_1_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_1_2" content_type="model/stl" file="doosan_a0912/meshes/A0912_1_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_2_0" content_type="model/stl" file="doosan_a0912/meshes/A0912_2_0.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_2_1" content_type="model/stl" file="doosan_a0912/meshes/A0912_2_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_2_2" content_type="model/stl" file="doosan_a0912/meshes/A0912_2_2.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_3_0" content_type="model/stl" file="doosan_a0912/meshes/A0912_3_0.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_3_1" content_type="model/stl" file="doosan_a0912/meshes/A0912_3_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_4_0" content_type="model/stl" file="doosan_a0912/meshes/A0912_4_0.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_4_1" content_type="model/stl" file="doosan_a0912/meshes/A0912_4_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_5_0" content_type="model/stl" file="doosan_a0912/meshes/A0912_5_0.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_5_1" content_type="model/stl" file="doosan_a0912/meshes/A0912_5_1.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="A0912_6_0" content_type="model/stl" file="doosan_a0912/meshes/A0912_6_0.stl" scale="0.001 0.001 0.001"/>
+    <mesh name="g_base_mount" class="g_2f85" content_type="model/stl" file="robotiq_2f85/assets/base_mount.stl"/>
+    <mesh name="g_base" class="g_2f85" content_type="model/stl" file="robotiq_2f85/assets/base.stl"/>
+    <mesh name="g_driver" class="g_2f85" content_type="model/stl" file="robotiq_2f85/assets/driver.stl"/>
+    <mesh name="g_coupler" class="g_2f85" content_type="model/stl" file="robotiq_2f85/assets/coupler.stl"/>
+    <mesh name="g_follower" class="g_2f85" content_type="model/stl" file="robotiq_2f85/assets/follower.stl"/>
+    <mesh name="g_pad" class="g_2f85" content_type="model/stl" file="robotiq_2f85/assets/pad.stl"/>
+    <mesh name="g_silicone_pad" class="g_2f85" content_type="model/stl" file="robotiq_2f85/assets/silicone_pad.stl"/>
+    <mesh name="g_spring_link" class="g_2f85" content_type="model/stl" file="robotiq_2f85/assets/spring_link.stl"/>
+  </asset>
+
+  <worldbody>
+    <geom name="floor" size="3 3 0.1" pos="0 0 -0.75" type="plane" rgba="0.55 0.57 0.6 1"/>
+    <geom name="pedestal" size="0.14 0.14 0.375" pos="0 0 -0.375" type="box" rgba="0.3 0.32 0.35 1"/>
+    <geom name="table" size="0.35 0.5 0.02" pos="0.55 0 -0.02" type="box" rgba="0.78 0.72 0.62 1"/>
+    <geom name="table_leg0" size="0.025 0.025 0.355" pos="0.25 -0.45 -0.395" type="box" rgba="0.4 0.4 0.4 1"/>
+    <geom name="table_leg1" size="0.025 0.025 0.355" pos="0.25 0.45 -0.395" type="box" rgba="0.4 0.4 0.4 1"/>
+    <geom name="table_leg2" size="0.025 0.025 0.355" pos="0.85 -0.45 -0.395" type="box" rgba="0.4 0.4 0.4 1"/>
+    <geom name="table_leg3" size="0.025 0.025 0.355" pos="0.85 0.45 -0.395" type="box" rgba="0.4 0.4 0.4 1"/>
+    <camera name="front" quat="0.643137 0.293896 0.293896 0.643137" pos="1.15 0 0.62" fovy="42"/>
+    <camera name="overview" quat="0.778763 0.504502 0.202712 0.312912" pos="1.7 -1.45 1.1"/>
+    <light name="key" pos="0.2 -0.8 2" dir="0.182574 0.365148 -0.912871" diffuse="0.55 0.55 0.55" type="directional"/>
+    <body name="base_link" gravcomp="1">
+      <inertial pos="4e-06 -0.001016 0.08181" quat="0.707827 -0.00699665 0.00294427 0.706345" mass="3.635" diaginertia="0.0248358 0.02216 0.0210622"/>
+      <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_0_0"/>
+      <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_metal" mesh="A0912_0_0"/>
+      <body name="base" pos="0 0 0.45" gravcomp="1"/>
+      <body name="link_1" pos="0 0 0.195" gravcomp="1">
+        <inertial pos="4.4e-05 0.029982 -0.01112" quat="0.616973 0.786523 0.0212896 -0.0165244" mass="7.863" diaginertia="0.0458411 0.0451317 0.0321783"/>
+        <joint name="joint_1" solreflimit="0.004" solimplimit="0.95 0.99" range="-6.2832 6.2832" actuatorfrcrange="-411 411" actuatorgravcomp="true" armature="1"/>
+        <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_1_0"/>
+        <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_metal" mesh="A0912_1_0"/>
+        <geom type="mesh" group="3" mesh="A0912_1_1"/>
+        <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_white" mesh="A0912_1_1"/>
+        <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_1_2"/>
+        <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_metal" mesh="A0912_1_2"/>
+        <body name="link_2" pos="0 0.039 0" quat="0.499898 -0.500102 -0.5 -0.5" gravcomp="1">
+          <inertial pos="0.19748 0.001426 0.13191" quat="0.494865 0.500903 0.49028 0.513644" mass="10.985" diaginertia="0.676461 0.67447 0.0442288"/>
+          <joint name="joint_2" solreflimit="0.004" solimplimit="0.95 0.99" range="-6.2832 6.2832" actuatorfrcrange="-411 411" actuatorgravcomp="true" armature="1"/>
+          <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_2_0"/>
+          <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_white" mesh="A0912_2_0"/>
+          <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_2_1"/>
+          <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_white" mesh="A0912_2_1"/>
+          <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_2_2"/>
+          <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_white" mesh="A0912_2_2"/>
+          <body name="link_3" pos="0.56 0 0" quat="0.707035 0 0 0.707179" gravcomp="1">
+            <inertial pos="8.5e-05 -0.002513 0.032058" quat="0.99956 -0.0295295 -0.00177704 -0.00235181" mass="2.881" diaginertia="0.0127561 0.0114277 0.00805338"/>
+            <joint name="joint_3" solreflimit="0.004" solimplimit="0.95 0.99" range="-2.7925 2.7925" actuatorfrcrange="-194 194" actuatorgravcomp="true" armature="0.5"/>
+            <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_3_0"/>
+            <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_metal" mesh="A0912_3_0"/>
+            <geom quat="1 0 0 0" type="mesh" group="3" mesh="A0912_3_1"/>
+            <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_white" mesh="A0912_3_1"/>
+            <body name="link_4" pos="0 -0.516 0" quat="0.707035 0.707179 0 0" gravcomp="1">
+              <inertial pos="-9.6e-05 0.085314 -0.13975" quat="0.991273 -0.131746 0.000466759 0.00453423" mass="3.273" diaginertia="0.12246 0.120645 0.00961083"/>
+              <joint name="joint_4" solreflimit="0.004" solimplimit="0.95 0.99" range="-6.2832 6.2832" actuatorfrcrange="-50 50" actuatorgravcomp="true" armature="0.2"/>
+              <geom type="mesh" group="3" mesh="A0912_4_0"/>
+              <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_white" mesh="A0912_4_0"/>
+              <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_4_1"/>
+              <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_white" mesh="A0912_4_1"/>
+              <body name="link_5" quat="0.707035 -0.707179 0 0" gravcomp="1">
+                <inertial pos="0.000109 -0.003286 0.01477" quat="0.694836 0.719167 -0.00102984 0.000469357" mass="2.141" diaginertia="0.013145 0.00904965 0.00730513"/>
+                <joint name="joint_5" solreflimit="0.004" solimplimit="0.95 0.99" range="-6.2832 6.2832" actuatorfrcrange="-50 50" actuatorgravcomp="true" armature="0.2"/>
+                <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_5_0"/>
+                <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_metal" mesh="A0912_5_0"/>
+                <geom quat="1 0 0 0" type="mesh" group="3" mesh="A0912_5_1"/>
+                <geom quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_white" mesh="A0912_5_1"/>
+                <body name="link_6" pos="0 -0.124 0" quat="0.707035 0.707179 0 0" gravcomp="1">
+                  <inertial pos="-1.9e-05 -6e-06 -0.05227" quat="0.709629 0.704572 -0.000202804 0.00211458" mass="0.784" diaginertia="0.00674032 0.00596965 0.00480143"/>
+                  <joint name="joint_6" solreflimit="0.004" solimplimit="0.95 0.99" range="-6.2832 6.2832" actuatorfrcrange="-50 50" actuatorgravcomp="true" armature="0.2"/>
+                  <geom pos="0 0 0" quat="1 0 0 0" type="mesh" group="3" mesh="A0912_6_0"/>
+                  <geom pos="0 0 0" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" density="0" material="arm_metal" mesh="A0912_6_0"/>
+                  <frame name="flange">
+                    <body name="g_base_mount" childclass="g_2f85" pos="0 0 0.007" gravcomp="1">
+                      <geom class="g_visual" quat="1 0 0 0" material="g_black" mesh="g_base_mount"/>
+                      <geom class="g_collision" quat="1 0 0 0" mesh="g_base_mount"/>
+                      <geom name="g_wrist_cam_body" size="0.015 0.008 0.01" pos="0 0.0915792 0.0249643" quat="-0.28609 0.958203 0 0" type="box" contype="0" conaffinity="0" group="2" rgba="0.1 0.1 0.1 1" mass="0"/>
+                      <site name="g_tcp" size="0.004" pos="0 0 0.147656" group="5" rgba="0 1 0 1"/>
+                      <camera name="g_wrist" quat="-0.28609 0.958203 0 0" pos="0 0.085 0.035" fovy="70"/>
+                      <body name="g_base" pos="0 0 0.0038" quat="0.707107 0 0 -0.707107" gravcomp="1">
+                        <inertial pos="0 -2.70394e-05 0.0354675" quat="0.999999 -0.00152849 0 0" mass="0.777441" diaginertia="0.000260285 0.000225381 0.000152708"/>
+                        <geom class="g_visual" quat="1 0 0 0" material="g_black" mesh="g_base"/>
+                        <geom class="g_collision" quat="1 0 0 0" mesh="g_base"/>
+                        <site name="g_pinch" pos="0 0 0.145" group="5" rgba="0.9 0.9 0.9 1"/>
+                        <body name="g_right_driver" pos="0 0.0306011 0.054904" gravcomp="1">
+                          <inertial pos="2.96931e-12 0.0177547 0.00107314" quat="0.681301 0.732003 0 0" mass="0.00899563" diaginertia="1.72352e-06 1.60906e-06 3.22006e-07"/>
+                          <joint name="g_right_driver_joint" class="g_driver"/>
+                          <geom class="g_visual" quat="1 0 0 0" material="g_gray" mesh="g_driver"/>
+                          <geom class="g_collision" quat="1 0 0 0" mesh="g_driver"/>
+                          <body name="g_right_coupler" pos="0 0.0315 -0.0041" gravcomp="1">
+                            <inertial pos="0 0.00301209 0.0232175" quat="0.705636 -0.0455904 0.0455904 0.705636" mass="0.0140974" diaginertia="4.16206e-06 3.52216e-06 8.88131e-07"/>
+                            <joint name="g_right_coupler_joint" class="g_coupler"/>
+                            <geom class="g_visual" quat="1 0 0 0" material="g_black" mesh="g_coupler"/>
+                            <geom class="g_collision" quat="1 0 0 0" mesh="g_coupler"/>
+                          </body>
+                        </body>
+                        <body name="g_right_spring_link" pos="0 0.0132 0.0609" gravcomp="1">
+                          <inertial pos="-8.65005e-09 0.0181624 0.0212658" quat="0.663403 -0.244737 0.244737 0.663403" mass="0.0221642" diaginertia="8.96853e-06 6.71733e-06 2.63931e-06"/>
+                          <joint name="g_right_spring_link_joint" class="g_spring_link"/>
+                          <geom class="g_visual" quat="1 0 0 0" material="g_black" mesh="g_spring_link"/>
+                          <geom class="g_collision" quat="1 0 0 0" mesh="g_spring_link"/>
+                          <body name="g_right_follower" pos="0 0.055 0.0375" gravcomp="1">
+                            <inertial pos="0 -0.011046 0.0124786" quat="0.986437 0.164143 0 0" mass="0.0125222" diaginertia="2.67415e-06 2.4559e-06 6.02031e-07"/>
+                            <joint name="g_right_follower_joint" class="g_follower"/>
+                            <geom class="g_visual" material="g_black" mesh="g_follower"/>
+                            <geom class="g_collision" mesh="g_follower"/>
+                            <body name="g_right_pad" pos="0 -0.0189 0.01352" gravcomp="1">
+                              <inertial pos="0 -0.0025 0.0185" quat="0.707107 0 0 0.707107" mass="0.0035" diaginertia="4.73958e-07 3.64583e-07 1.23958e-07"/>
+                              <geom name="g_right_pad1" class="g_pad_box1" pos="0 -0.0026 0.028125" mass="0"/>
+                              <geom name="g_right_pad2" class="g_pad_box2" pos="0 -0.0026 0.009375" mass="0"/>
+                              <geom class="g_visual" quat="1 0 0 0" mesh="g_pad"/>
+                              <body name="g_right_silicone_pad" gravcomp="1">
+                                <geom class="g_visual" quat="1 0 0 0" material="g_black" mesh="g_silicone_pad"/>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                        <body name="g_left_driver" pos="0 -0.0306011 0.054904" quat="0 0 0 1" gravcomp="1">
+                          <inertial pos="0 0.0177547 0.00107314" quat="0.681301 0.732003 0 0" mass="0.00899563" diaginertia="1.72352e-06 1.60906e-06 3.22006e-07"/>
+                          <joint name="g_left_driver_joint" class="g_driver"/>
+                          <geom class="g_visual" quat="1 0 0 0" material="g_gray" mesh="g_driver"/>
+                          <geom class="g_collision" quat="1 0 0 0" mesh="g_driver"/>
+                          <body name="g_left_coupler" pos="0 0.0315 -0.0041" gravcomp="1">
+                            <inertial pos="0 0.00301209 0.0232175" quat="0.705636 -0.0455904 0.0455904 0.705636" mass="0.0140974" diaginertia="4.16206e-06 3.52216e-06 8.88131e-07"/>
+                            <joint name="g_left_coupler_joint" class="g_coupler"/>
+                            <geom class="g_visual" quat="1 0 0 0" material="g_black" mesh="g_coupler"/>
+                            <geom class="g_collision" quat="1 0 0 0" mesh="g_coupler"/>
+                          </body>
+                        </body>
+                        <body name="g_left_spring_link" pos="0 -0.0132 0.0609" quat="0 0 0 1" gravcomp="1">
+                          <inertial pos="-8.65005e-09 0.0181624 0.0212658" quat="0.663403 -0.244737 0.244737 0.663403" mass="0.0221642" diaginertia="8.96853e-06 6.71733e-06 2.63931e-06"/>
+                          <joint name="g_left_spring_link_joint" class="g_spring_link"/>
+                          <geom class="g_visual" quat="1 0 0 0" material="g_black" mesh="g_spring_link"/>
+                          <geom class="g_collision" quat="1 0 0 0" mesh="g_spring_link"/>
+                          <body name="g_left_follower" pos="0 0.055 0.0375" gravcomp="1">
+                            <inertial pos="0 -0.011046 0.0124786" quat="0.986437 0.164143 0 0" mass="0.0125222" diaginertia="2.67415e-06 2.4559e-06 6.02031e-07"/>
+                            <joint name="g_left_follower_joint" class="g_follower"/>
+                            <geom class="g_visual" material="g_black" mesh="g_follower"/>
+                            <geom class="g_collision" mesh="g_follower"/>
+                            <body name="g_left_pad" pos="0 -0.0189 0.01352" gravcomp="1">
+                              <inertial pos="0 -0.0025 0.0185" quat="0.707107 0 0 0.707107" mass="0.0035" diaginertia="4.73958e-07 3.64583e-07 1.23958e-07"/>
+                              <geom name="g_left_pad1" class="g_pad_box1" pos="0 -0.0026 0.028125" mass="0"/>
+                              <geom name="g_left_pad2" class="g_pad_box2" pos="0 -0.0026 0.009375" mass="0"/>
+                              <geom class="g_visual" quat="1 0 0 0" mesh="g_pad"/>
+                              <body name="g_left_silicone_pad" gravcomp="1">
+                                <geom class="g_visual" quat="1 0 0 0" material="g_black" mesh="g_silicone_pad"/>
+                              </body>
+                            </body>
+                          </body>
+                        </body>
+                      </body>
+                    </body>
+                  </frame>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude body1="g_base" body2="g_left_driver"/>
+    <exclude body1="g_base" body2="g_right_driver"/>
+    <exclude body1="g_base" body2="g_left_spring_link"/>
+    <exclude body1="g_base" body2="g_right_spring_link"/>
+    <exclude body1="g_right_coupler" body2="g_right_follower"/>
+    <exclude body1="g_left_coupler" body2="g_left_follower"/>
+    <exclude body1="base_link" body2="link_1"/>
+  </contact>
+
+  <tendon>
+    <fixed name="g_split" springlength="0">
+      <joint joint="g_right_driver_joint" coef="0.5"/>
+      <joint joint="g_left_driver_joint" coef="0.5"/>
+    </fixed>
+  </tendon>
+
+  <equality>
+    <connect body1="g_right_follower" body2="g_right_coupler" anchor="0 0 0" solref="0.005" solimp="0.95 0.99"/>
+    <connect body1="g_left_follower" body2="g_left_coupler" anchor="0 0 0" solref="0.005" solimp="0.95 0.99"/>
+    <joint joint1="g_right_driver_joint" joint2="g_left_driver_joint" solref="0.005" solimp="0.95 0.99"/>
+  </equality>
+
+  <actuator>
+    <general name="joint_1" joint="joint_1" ctrlrange="-6.2832 6.2832" ctrllimited="true" input="pos" biastype="affine" gainprm="16000" biasprm="0 -16000 -800"/>
+    <general name="joint_2" joint="joint_2" ctrlrange="-6.2832 6.2832" ctrllimited="true" input="pos" biastype="affine" gainprm="16000" biasprm="0 -16000 -800"/>
+    <general name="joint_3" joint="joint_3" ctrlrange="-2.7925 2.7925" ctrllimited="true" input="pos" biastype="affine" gainprm="8000" biasprm="0 -8000 -400"/>
+    <general name="joint_4" joint="joint_4" ctrlrange="-6.2832 6.2832" ctrllimited="true" input="pos" biastype="affine" gainprm="2000" biasprm="0 -2000 -100"/>
+    <general name="joint_5" joint="joint_5" ctrlrange="-6.2832 6.2832" ctrllimited="true" input="pos" biastype="affine" gainprm="2000" biasprm="0 -2000 -100"/>
+    <general name="joint_6" joint="joint_6" ctrlrange="-6.2832 6.2832" ctrllimited="true" input="pos" biastype="affine" gainprm="2000" biasprm="0 -2000 -100"/>
+    <general name="g_fingers_actuator" class="g_2f85" tendon="g_split" ctrlrange="0 255" forcerange="-5 5" gainprm="0.313725" biasprm="0 -100 -10"/>
+  </actuator>
+</mujoco>

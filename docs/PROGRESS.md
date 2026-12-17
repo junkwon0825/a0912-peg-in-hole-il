@@ -17,3 +17,20 @@
 - doosan-robot2 (jazzy): 8a17c43590f30ed21b229fa9beb0047e66def641
 - mujoco_menagerie: c78175e250ba36b0c131b8886bdce64eb77bb22a (robotiq_2f85만 sparse checkout)
 - A0912 원본: dsr_description2/urdf/a0912.urdf, meshes/a0912_{white,collision}/*.dae
+
+## Phase 1 — 로봇 모델 (2026-12-17) : Gate 1 통과
+`python scripts/01_build_robot.py && python scripts/02_verify_robot.py` (수치: outputs/robot_verify.json, 영상: outputs/videos/robot_verify.mp4)
+
+| 검사 | 기준 | 실측 |
+|---|---|---|
+| 작업반경 (J2축→플랜지, 팔을 편 자세) | 사양 1,200 mm | 1,200 mm |
+| a 정지 추종 오차 | < 0.02 rad | 0.00000 rad (1.5 rad/s 이동 중 지연 오차는 최대 0.072 rad) |
+| a 한계 밖 명령 | 초과 < 0.02 rad | ctrl clamp 0.0000 / 관절 한계만으로 0.0116 rad |
+| b 홈 5초 유지 | < 0.01 rad | 0.000000 rad |
+| c 그리퍼 간격 | 80~90 mm | 열림 85.2 mm, 닫힘 0.9 mm |
+| d 작업대 누르기(5 mm 아래로 명령) | 관통 < 2 mm, 홈 접촉 없음 | 0.20 mm, 접촉 없음 |
+| e 40 mm 박스(100 g) 들기 | 3초 유지, 미끄럼 < 5 mm | 100.0 mm 들림, 미끄럼 0.03 mm |
+
+- a는 충돌을 끈 상태에서 측정(±360° 단일 관절 sweep은 작업대를 지나가므로). 충돌은 d, e에서 확인.
+- a, b의 오차 0은 이상적인 중력보상과 무마찰 모델 때문이며 실제 로봇 성능을 뜻하지 않는다.
+- 첫 실행 실패 이력: 관절 한계 초과 0.104 rad → solref/solimp 강화로 0.0209 → 손목 armature 0.1→0.2로 0.0116. d는 열린 손가락 끝이 TCP보다 높아 작업대에 닿지 않던 테스트 명령을 수정. 판정 기준은 바꾸지 않음.
