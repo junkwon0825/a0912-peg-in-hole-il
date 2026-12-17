@@ -25,3 +25,11 @@
 - **조건 (ii)**: 각 영역의 한 변을 1.2배(16→19.2 cm)로 넓혀 균일 샘플링. 일부 배치는 학습 영역 안에 들어간다.
 - **렌더링**: WSL2에서 Mesa D3D12로 NVIDIA GPU 사용(37 vs CPU 12 step/s). 두 방식의 픽셀 차이는 평균 0.14/255. 데이터 수집과 평가는 같은 방식으로 한다.
 - front 카메라는 작업 영역이 크게 보이도록 화각 37°, 조명은 로봇 그림자가 물체를 덮지 않는 방향으로 조정.
+
+## Phase 3~4
+- **TCP 파지 높이**: peg 바닥에서 50 mm. 삽입 후에도 손가락이 구멍 블록 위에 남는다. 깊이 25 mm에서 놓으면 나머지는 낙하.
+- **영상 압축 crf 23**(기본 30보다 고화질): 작은 peg와 2 mm 여유가 흐려지지 않게. streaming_encoding은 프레임을 버릴 수 있어 사용하지 않음.
+- **ACT chunk_size 50**(2.5 s, 기본 100): 20 Hz에서 에피소드가 약 154 step이라 100이면 5 s로 길다. 나머지 하이퍼파라미터는 lerobot 기본값(lr 1e-5, resnet18, kl 10).
+- **업로드 차단**: lerobot 0.7.1은 trackio와 hub push가 기본으로 켜져 있어 `--trackio.enable=false`, `--trackio.push_to_hub=false`, `--policy.push_to_hub=false`를 지정.
+- **seed 분리**: 학습 0~149, 체크포인트·추론 설정 선택(val) 50000~, 최종 평가(test) 100000~. test는 설정을 확정한 뒤에만 실행.
+- **비디오 디코더**: FFmpeg 공유 라이브러리가 없어 torchcodec 대신 pyav로 자동 대체. 데이터 대기 시간이 step당 약 1 ms라 병목이 아님.

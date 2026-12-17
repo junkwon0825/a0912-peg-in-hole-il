@@ -38,3 +38,28 @@
 ## Phase 2 — 작업 환경 (2026-12-17) : Gate 2 통과
 - `python -m pytest tests` 7개 통과: 구멍 안 텔레포트 True / 구멍 위·공중·작업대·구멍 옆·그리퍼 닫힘·시간 초과 False / reset 재현성.
 - `python scripts/check_env_images.py`: seed 5개 이미지 outputs/reset_images/ (왼쪽 front, 오른쪽 wrist). 카메라 2대 렌더 포함 37.9 step/s.
+
+## Phase 3 — 전문가와 데이터 (2026-12-17) : Gate 3a, 3b 통과
+- **3a** `python scripts/03_scripted_demo.py`: seed 0~49에서 50/50(100%). 첫 성공 평균 125.4 step(6.3 s), 최대 140 step. 삽입 직전 xy 오차 평균 0.050 mm, 최대 0.118 mm. 영상 outputs/videos/expert_seed0.mp4.
+  전문가는 시뮬레이터의 peg/hole 실제 위치(특권 정보)를 사용한다.
+- **3b** `python scripts/04_collect_dataset.py --episodes 150 && python scripts/check_dataset.py`
+
+| 수집 통계 | 값 |
+|---|---|
+| 시도 / 저장 / 버림 | 150 / 150 / 0 (seed 0~149) |
+| 에피소드 길이 | 평균 154.1, 최소 135, 최대 170 step |
+| 총 프레임 | 23,114 (재로드 시 동일) |
+| 소요 시간 / 용량 | 1,346 s / 114 MB |
+| action 재생 | 5/5 성공, 상태 오차 0 |
+| 비디오 압축 오차 | 평균 1.6/255 |
+
+## Phase 4 — ACT 학습 (2026-12-17 13:48:59 시작)
+- 200 step 벤치마크: batch 8, 약 11 step/s, VRAM 최고 1,622 MiB. resume(200→300 step) 동작 확인.
+- 본학습 400,000 step, 10,000 step마다 체크포인트(개당 약 591 MB). 실측 0.096 s/step 기준 예상 종료: 12-18 00:30 전후(추정).
+- 실행: systemd user unit `act-train`, 로그 outputs/logs/act_peg.log, 결과 outputs/train/act_peg.
+  - 상태: `systemctl --user status act-train` / 중단: `systemctl --user stop act-train`
+  - 이어서 학습: `RESUME=1 bash scripts/05_train.sh`
+- GPU 온도 86°C(13:53 측정). 같은 날 GPU lost가 있었으므로 주의.
+
+### 위임 기록
+- 12-17 verifier: Gate 1~3 수치의 독립 검증.
