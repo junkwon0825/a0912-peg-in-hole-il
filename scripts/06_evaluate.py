@@ -24,6 +24,7 @@ from peginhole import config as C
 from peginhole.env import PegInHoleEnv
 
 VAL_SEED_START = 50000
+COND_OFFSET = {"id": 0, "ood": 1000}  # seeds are tied to the condition, not to argument order
 
 
 def wilson(k, n, z=1.959964):
@@ -57,20 +58,20 @@ class Policy:
 
 
 def classify(trace):
-    """Failure type from the rollout history (first matching stage of the task)."""
-    held = [i["grasped"] and i["peg_bottom_z"] > 0.02 for i in trace]
-    if not any(held):
-        return "grasp_fail"
+    """Failure type from the rollout history. Geometry thresholds are only for labelling, not for success."""
     last = trace[-1]
-    if any(i["depth"] > 0.002 and i["xy_dist"] < 0.006 for i in trace):
-        return "jammed" if not (last["criteria"]["depth"] and last["criteria"]["xy"]) else "timeout"
-    end_held = max(k for k, h in enumerate(held) if h)
-    if not last["grasped"]:
-        near = trace[end_held]["xy_dist"] < 0.03
-        return "misaligned" if near else "dropped_in_transfer"
-    if min(i["xy_dist"] for i, h in zip(trace, held) if h) < 0.03:
-        return "misaligned"
-    return "timeout"
+    held = [k for k, i in enumerate(trace) if i["grasped"] and i["peg_bottom_z"] > 0.01]
+    if not held:
+        return "grasp_fail"  # never lifted by 1 cm between both fingers
+    if last["criteria"]["depth"] and last["criteria"]["xy"]:
+        return "not_released"  # inserted, but the gripper did not let go in time
+    entered = any(i["depth"] > 0.002 and i["xy_dist"] < 0.006 for i in trace)
+    if entered and last["xy_dist"] < 0.03:
+        return "jammed"
+    near = min(trace[k]["xy_dist"] for k in held) < 0.03
+    if any(i["touch"] for i in trace[-10:]):  # still holding the peg at the end
+        return "misaligned" if near else "timeout"
+    return "misaligned" if trace[held[-1]]["xy_dist"] < 0.03 else "dropped_in_transfer"
 
 
 def rollout(env, policy, seed, on_step=None):
@@ -98,21 +99,26 @@ if __name__ == "__main__":
     ap.add_argument("--ensemble", type=float)
     ap.add_argument("--tag", default="")
     a = ap.parse_args()
+    a.ckpt = a.ckpt.resolve()  # 'last' is a moving symlink: pin and record the real step
     policy = Policy(a.ckpt, a.n_action_steps, a.ensemble)
     start = VAL_SEED_START if a.split == "val" else C.EVAL_SEED_START
     out = C.OUTPUTS / "eval"
     out.mkdir(parents=True, exist_ok=True)
-    name = f"{a.split}{'_' + a.tag if a.tag else ''}"
-    rows, summary = [], {"ckpt": str(a.ckpt), "n_action_steps": a.n_action_steps, "ensemble": a.ensemble}
-    for k, cond in enumerate(a.conditions):
+    name = f"{a.split}_{a.ckpt.parent.name}{'_' + a.tag if a.tag else ''}"
+    if a.split == "test" and (out / f"{name}.json").exists():
+        sys.exit(f"{name} already evaluated; the test split is not meant to be re-run")
+    rows, summary = [], {"ckpt": str(a.ckpt.relative_to(ROOT)), "split": a.split,
+                         "n_action_steps": policy.policy.config.n_action_steps, "ensemble": a.ensemble}
+    for cond in a.conditions:
         env = PegInHoleEnv(region_scale=1.0 if cond == "id" else C.OOD_SCALE)
         t0 = time.time()
-        for s in range(start + 1000 * k, start + 1000 * k + a.n):
+        for s in range(start + COND_OFFSET[cond], start + COND_OFFSET[cond] + a.n):
             tr = rollout(env, policy, s)
             i = tr[-1]
             rows.append({"condition": cond, "seed": s, "success": int(i["success"]),
                          "time_s": i["t"] / C.CONTROL_HZ, "failure": "" if i["success"] else classify(tr),
                          "final_xy_mm": round(i["xy_dist"] * 1000, 2), "final_depth_mm": round(i["depth"] * 1000, 2),
+                         "max_wall_pen_mm": round(max(x["wall_pen"] for x in tr) * 1000, 2),
                          "peg_x": round(tr[0]["peg_pos"][0], 4), "peg_y": round(tr[0]["peg_pos"][1], 4),
                          "hole_x": round(i["hole_pos"][0], 4), "hole_y": round(i["hole_pos"][1], 4)})
         env.close()

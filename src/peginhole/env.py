@@ -32,6 +32,8 @@ def build_model() -> mujoco.MjModel:
     hole.add_geom(name="hole_nx", type=box, size=[w, o, hz], pos=[-i - w, 0, zc], rgba=blue, friction=fr)
     hole.add_geom(name="hole_py", type=box, size=[i, w, hz], pos=[0, i + w, zc], rgba=blue, friction=fr)
     hole.add_geom(name="hole_ny", type=box, size=[i, w, hz], pos=[0, -i - w, zc], rgba=blue, friction=fr)
+    for g in [*peg.geoms, *hole.geoms]:
+        g.solref, g.solimp = C.CONTACT_SOLREF, C.CONTACT_SOLIMP
     return s.compile()
 
 
@@ -49,6 +51,8 @@ class PegInHoleEnv:
         self.peg_qadr = m.joint("peg").qposadr[0]
         self.peg_bid, self.hole_bid = m.body("peg").id, m.body("hole").id
         self.peg_gid = m.geom("peg").id
+        self.hole_gids = {g for g in range(m.ngeom) if m.geom(g).name.startswith("hole_")}
+        self.wall_gids = self.hole_gids - {m.geom("hole_base").id}
         self.hole_mocap = m.body("hole").mocapid[0]
         self.tcp_sid = m.site("g_tcp").id
         self.ctrl_lo, self.ctrl_hi = m.actuator_ctrlrange[:, 0].copy(), m.actuator_ctrlrange[:, 1].copy()
@@ -147,6 +151,11 @@ class PegInHoleEnv:
                     out.add(self.side[other])
         return out
 
+    def wall_penetration(self):
+        """Deepest peg/hole-wall overlap right now [m]."""
+        return max([-c.dist for c in self.d.contact[:self.d.ncon]
+                    if self.peg_gid in (c.geom1, c.geom2) and self.wall_gids & {c.geom1, c.geom2}], default=0.0)
+
     def info(self):
         peg, ax, hole = self.peg_pos, self.peg_axis, self.hole_pos
         # lowest point of the (possibly tilted) cylinder
@@ -166,7 +175,7 @@ class PegInHoleEnv:
             "success": all(crit.values()), "criteria": crit, "t": self.t,
             "peg_pos": peg, "peg_tilt_deg": float(np.rad2deg(tilt)), "hole_pos": hole,
             "xy_dist": xy, "depth": float(hole[2] - bottom), "peg_bottom_z": float(bottom),
-            "grasped": {"left", "right"} <= touch, "gripper": grip, "tcp": self.tcp,
+            "grasped": {"left", "right"} <= touch, "touch": bool(touch), "wall_pen": float(self.wall_penetration()), "gripper": grip, "tcp": self.tcp,
         }
 
     def close(self):

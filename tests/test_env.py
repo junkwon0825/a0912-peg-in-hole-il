@@ -76,3 +76,31 @@ def test_reset_is_deterministic_and_in_region(env):
     a = env.reset(7)["observation.state"]; p = env.peg_pos
     b = env.reset(7)["observation.state"]
     assert np.array_equal(a, b) and np.array_equal(p, env.peg_pos)
+
+
+class ShiftedHole:
+    """Env proxy whose reported hole is off by `shift`, so the expert inserts off axis."""
+
+    def __init__(self, env, shift):
+        self._env, self._shift = env, np.array([*shift, 0.0])
+
+    def __getattr__(self, k):
+        return getattr(self._env, k)
+
+    @property
+    def hole_pos(self):
+        return self._env.hole_pos + self._shift
+
+
+@pytest.mark.parametrize("mm,expected", [(0, True), (4, False), (6, False), (8, False)])
+def test_peg_cannot_be_forced_through_the_wall(env, mm, expected):
+    from peginhole.expert import Expert
+    for k in range(4):
+        env.reset(200 + k)
+        ang = k * np.pi / 2
+        ex = Expert(ShiftedHole(env, (mm / 1000 * np.cos(ang), mm / 1000 * np.sin(ang))))
+        ok = False
+        for a in ex.actions():
+            _, i = env.step(a)
+            ok |= i["success"]
+        assert ok == expected, (mm, k, i)

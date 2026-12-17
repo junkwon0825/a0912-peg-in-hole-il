@@ -23,6 +23,11 @@ HOLE_WALL = 0.018
 HOLE_BASE = 0.010  # plate below the hole
 HOLE_TOP_Z = HOLE_BASE + HOLE_DEPTH
 
+# Stiff peg/fixture contact. With MuJoCo's defaults (0.02, 1 / 0.9, 0.95) a peg 4-8 mm off axis could be
+# pushed through the wall and still be counted as inserted. 0.004 = 2 * SIM_DT is the stiffest stable value.
+CONTACT_SOLREF = [0.004, 1.0]
+CONTACT_SOLIMP = [0.95, 0.99, 0.001, 0.5, 2.0]
+
 # --- randomisation ---
 PEG_CENTER = np.array([0.50, 0.14])  # region A (robot's left)
 HOLE_CENTER = np.array([0.50, -0.14])  # region B (robot's right)
