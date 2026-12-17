@@ -14,10 +14,18 @@ PRE_INSERT = 0.005    # peg bottom above the hole top
 INSERT_DEPTH = 0.025  # peg bottom below the hole top when released
 DT = 1.0 / C.CONTROL_HZ
 
+# DART-style noise: std [m] of the xy offset added to the EXECUTED action in each phase; the stored action stays
+# the clean one, so every disturbed state is labelled with the motion that corrects it.
+NOISE_XY = {"approach": 0.006, "descend": 0.004, "transfer": 0.006, "align": 0.005, "hover": 0.005, "insert": 0.0005}
+NOISE_HOVER = (0.6, 1.4)  # s of extra disturbed hovering above the hole, range
+
 
 class Expert:
-    def __init__(self, env):
-        self.env = env
+    def __init__(self, env, rng=None):
+        """rng: if given, disturb the executed actions (see executed())."""
+        self.env, self.rng = env, rng
+        self.offset = np.zeros(3)
+        self.goal, self.left = np.zeros(3), 0
         self.ik = DLSIK(env.m)
         self.phase = "init"
 
@@ -37,6 +45,28 @@ class Expert:
         if ep > 1e-3 or er > 1e-2:
             raise RuntimeError(f"IK failed at {pos}: {ep:.4f} m, {er:.4f} rad")
         return np.r_[self.q, grip].astype(np.float32)
+
+    def executed(self, action):
+        """Action actually sent to the robot: the clean one plus a smooth random TCP offset."""
+        if self.rng is None:
+            return action
+        sd = NOISE_XY.get(self.phase, 0.0)
+        if sd == 0:
+            self.goal, self.left = np.zeros(3), 0
+        elif self.left <= 0 or self.phase != self.noise_phase:  # new target every 0.25-0.6 s
+            xy = np.clip(self.rng.normal(0, sd, 2), -2 * sd, 2 * sd)
+            self.goal = np.array([*xy, abs(self.rng.normal(0, sd / 2))])  # never pushes down
+            self.left = int(self.rng.integers(5, 13))
+        self.noise_phase = self.phase
+        self.left -= 1
+        d = self.goal - self.offset
+        n = np.linalg.norm(d)
+        self.offset = self.offset + d * min(1.0, 0.004 / max(n, 1e-9))  # at most 4 mm per step (80 mm/s)
+        if np.linalg.norm(self.offset) < 1e-6:
+            return action
+        p, R = self.ik.fk(action[:6])
+        q, _, _ = self.ik.solve(p + self.offset, R, action[:6])
+        return np.r_[q, action[6]].astype(np.float32)
 
     def _hold(self, seconds, grip):
         for _ in range(int(round(seconds / DT))):
@@ -71,6 +101,11 @@ class Expert:
         yield from self._move(tcp_for(top + CLEARANCE), 0.45, 1.0)
         self.phase = "align"
         yield from self._move(tcp_for(top + PRE_INSERT), 0.25, 1.0)
+        if self.rng is not None:
+            self.phase = "hover"
+            yield from self._hold(self.rng.uniform(*NOISE_HOVER), 1.0)
+            self.phase = "settle"
+            yield from self._hold(0.25, 1.0)
         yield from self._hold(0.15, 1.0)
         yield from self._move(tcp_for(top + PRE_INSERT), 0.05, 1.0, t_min=0.2)  # fine correction
         self.phase = "insert"
@@ -85,14 +120,16 @@ class Expert:
         yield from self._hold(0.5, 0.0)
 
 
-def rollout(env, seed, on_step=None):
-    """Run the expert once. on_step(obs, action, info_after, phase) with obs taken BEFORE the action."""
+def rollout(env, seed, on_step=None, noise=False):
+    """Run the expert once. on_step(obs, action, info_after, phase) with obs taken BEFORE the action.
+
+    With noise=True the robot executes a disturbed action while on_step still gets the clean one."""
     obs = env.reset(seed)
-    ex = Expert(env)
+    ex = Expert(env, np.random.default_rng([seed, 1]) if noise else None)
     trace, info = [], env.info()
     for a in ex.actions():
         phase = ex.phase
-        nxt, info = env.step(a)
+        nxt, info = env.step(ex.executed(a))
         if on_step:
             on_step(obs, a, info, phase)
         trace.append((phase, info))

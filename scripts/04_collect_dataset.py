@@ -34,6 +34,7 @@ if __name__ == "__main__":
     ap.add_argument("--episodes", type=int, default=150, help="number of successful episodes to store")
     ap.add_argument("--start-seed", type=int, default=0)
     ap.add_argument("--root", type=Path, default=C.OUTPUTS / "datasets" / "peg_in_hole")
+    ap.add_argument("--noise", action="store_true", help="DART-style: execute disturbed actions, store the clean ones")
     ap.add_argument("--overwrite", action="store_true")
     a = ap.parse_args()
     if a.root.exists():
@@ -52,7 +53,7 @@ if __name__ == "__main__":
 
     while len(kept) < a.episodes:
         assert C.TRAIN_SEEDS[0] <= seed <= C.TRAIN_SEEDS[1], "ran out of training seeds"
-        info, trace = rollout(env, seed, record)
+        info, trace = rollout(env, seed, record, a.noise)
         if info["success"]:
             ds.save_episode()
             kept.append(seed)
@@ -65,7 +66,7 @@ if __name__ == "__main__":
             print(f"{len(kept)}/{a.episodes} episodes, {time.time() - t0:.0f} s", flush=True)
     ds.finalize()
     env.close()
-    stats = {"attempts": len(kept) + len(dropped), "saved": len(kept), "dropped_seeds": dropped,
+    stats = {"noise": a.noise, "attempts": len(kept) + len(dropped), "saved": len(kept), "dropped_seeds": dropped,
              "mean_length": float(np.mean(lengths)), "min_length": min(lengths), "max_length": max(lengths),
              "total_frames": int(sum(lengths)), "seconds": round(time.time() - t0, 1), "episode_seeds": kept}
     (a.root / "collection_stats.json").write_text(json.dumps(stats, indent=1))
