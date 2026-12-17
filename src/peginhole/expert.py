@@ -16,7 +16,7 @@ DT = 1.0 / C.CONTROL_HZ
 
 # DART-style noise: std [m] of the xy offset added to the EXECUTED action in each phase; the stored action stays
 # the clean one, so every disturbed state is labelled with the motion that corrects it.
-NOISE_XY = {"approach": 0.006, "descend": 0.004, "transfer": 0.006, "align": 0.005, "hover": 0.005, "insert": 0.0005}
+NOISE_XY = {"approach": 0.003, "descend": 0.002, "transfer": 0.003, "align": 0.005, "hover": 0.005, "insert": 0.0005}
 NOISE_HOVER = (0.6, 1.4)  # s of extra disturbed hovering above the hole, range
 
 

@@ -135,3 +135,26 @@
 
 - 5만 step은 재계획을 자주 할수록 나빠진다(50→20→10: 5→1→0 성공). 7만 step은 4→6→1이고 신뢰구간이 크게 겹쳐 설정 간 우열은 확정할 수 없다.
 - 최고 성공률이 70%에 크게 못 미쳐 노이즈 주입 + 보정 동작 데이터로 재학습이 필요하다(계획 보고 후 시작).
+
+### 기존 학습(act_peg) 완료와 후반 체크포인트 (2026-12-18, val seed 50000~50029, n_action_steps 50)
+- 40만 step까지 2026-12-18 01:23에 정상 종료(11시간 35분, 마지막 l1 loss 0.013).
+
+| step | 성공률 | Wilson 95% CI | 삽입 xy 오차 평균 / 중앙값 (도달 수) | 실패 유형 |
+|---|---|---|---|---|
+| 130k | 10/30 (33.3%) | 19.2%~51.2% | 3.8 / 3.4 mm (30) | 정렬 19, 걸림 1 |
+| 250k | 14/30 (46.7%) | 30.2%~63.9% | 2.7 / 2.3 mm (30) | 정렬 16 |
+| 400k | 19/30 (63.3%) | 45.5%~78.1% | 2.4 / 2.0 mm (30) | 정렬 11 |
+
+- 현재 val 최고는 130k가 아니라 **400k**(`outputs/train/act_peg/checkpoints/400000`). 체크포인트를 val로 고르므로 이 값은 낙관적일 수 있다.
+
+### 재학습 act_dart (2026-12-18 03:19 시작)
+- 보존: 130k 체크포인트를 `outputs/checkpoints/best_v1/`에 복사(원본과 동일 확인, SHA256SUMS, 읽기 전용).
+- 노이즈 데이터: `04_collect_dataset.py --noise --start-seed 150 --episodes 150 --root outputs/datasets/peg_in_hole_noise` → 150/150 저장, 26,900 프레임, 1,482 s. Gate 3b PASS. 전 에피소드 재현 시 저장값과 차이 0, 로봇–작업대/구멍 접촉 0회(680,000 물리 step).
+- 노이즈 xy 표준편차: 정렬·구멍 위 5 mm, 접근·운반 3 mm, 하강 2 mm, 삽입 0.5 mm. 시험 60/60 성공(seed 1000~1059), 구멍 위 실제 흔들림 중앙값 5.6, p90 10.0, 최대 13.8 mm.
+- 병합: `scripts/merge_datasets.py` → `outputs/datasets/peg_in_hole_dart` 300 에피소드, 50,014 프레임. 정규화 통계는 `scripts/pin_stats.py`로 best_v1 값에 고정.
+- 시작: systemd user unit `act-dart`, best_v1에서 34만 step, batch 8, lr 1e-5, 1만 step마다 저장. 로그 `outputs/logs/act_dart.log`.
+- step 200: l1 loss 0.054, grad norm 2.146, 10.82 step/s. step 1,400: l1 loss 0.042. VRAM 1,614 / 8,188 MiB, GPU 75°C.
+- **예상 종료(추정)**: 10.75 step/s면 12:06, 기존 학습 전체 평균인 9.6 step/s면 13:10. 14:00 이전.
+- 중단 대비: 프로세스가 죽으면 60초 뒤 마지막 체크포인트에서 자동 재개. 강제 종료 시험에서 step 300부터 이어져 900까지 완료함. PC나 WSL이 꺼졌다면 직접 실행:
+  `RESUME=auto DATASET=outputs/datasets/peg_in_hole_dart INIT=outputs/checkpoints/best_v1/pretrained_model NAME=act_dart STEPS=340000 bash scripts/05_train.sh`
+- test seed(100000번대)는 사용하지 않았다.

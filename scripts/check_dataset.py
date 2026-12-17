@@ -13,6 +13,7 @@ from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
 from peginhole import config as C
 from peginhole.env import PegInHoleEnv
+from peginhole.expert import rollout
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--root", type=Path, default=C.OUTPUTS / "datasets" / "peg_in_hole")
@@ -47,7 +48,12 @@ for n, e in enumerate(eps):
             ok &= diff < 5
             imageio.imwrite(C.OUTPUTS / f"decoded_{c}.png", dec.astype(np.uint8))
     err = 0.0
-    for i in idx:
+    if st.get("noise"):  # the stored actions are the clean labels, so repeat the disturbed rollout instead
+        got = []
+        info, _ = rollout(env, st["episode_seeds"][e], lambda o, u, i, p: got.append((o["observation.state"], u)), True)
+        err = max(np.abs(np.stack([x for x, _ in got]) - state[idx]).max(), np.abs(np.stack([y for _, y in got]) - act[idx]).max())
+        ok &= err < 1e-3
+    for i in ([] if st.get("noise") else idx):
         err = max(err, np.abs(env.state() - state[i]).max())
         obs, info = env.step(act[i])
     print(f"  replay episode {e} (seed {st['episode_seeds'][e]}): success={info['success']} max state diff {err:.1e}")
