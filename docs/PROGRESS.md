@@ -158,3 +158,27 @@
 - 중단 대비: 프로세스가 죽으면 60초 뒤 마지막 체크포인트에서 자동 재개. 강제 종료 시험에서 step 300부터 이어져 900까지 완료함. PC나 WSL이 꺼졌다면 직접 실행:
   `RESUME=auto DATASET=outputs/datasets/peg_in_hole_dart INIT=outputs/checkpoints/best_v1/pretrained_model NAME=act_dart STEPS=340000 bash scripts/05_train.sh`
 - test seed(100000번대)는 사용하지 않았다.
+
+### C: 드라이브 부족으로 재학습 중단, 공간 정리 (2026-12-18)
+- act_dart가 05:25 무렵 step 79,827에서 멈췄다(로그가 줄 중간에서 끊김, 080000 저장 전). C:가 가득 차서 WSL 가상 디스크가 커질 수 없었기 때문이다. WSL 재시작 10:07, 사용자가 C: 여유 16.9 GB 확보.
+- **정리 전 확인**
+  - 파일 시스템: 부팅 때 ext4 journal 복구 완료, `/sys/fs/ext4/sdd/errors_count` 0, rw 마운트.
+  - act_dart 070000(최신), act_peg 130k/250k/400k: safetensors 전체 텐서 로드 성공, NaN/Inf 0, JSON 파싱 성공, step 값 일치. act_dart의 state/action mean/std는 best_v1과 차이 0.
+  - best_v1: SHA256SUMS 일치.
+- **best_v2** = act_peg 400000(val 63.3%). `outputs/checkpoints/best_v2/`, 가중치만(optimizer_state, optimizer_param_groups 제외), SHA256SUMS로 원본과 일치 확인, 읽기 전용. 206.5 MB.
+- **삭제 대상과 용량(바이트, du -b)**
+  | 대상 | 개수 | 용량 |
+  |---|---|---|
+  | act_peg 체크포인트 010000~390000 중 130000, 250000 제외 | 37 | 22,909,627,616 |
+  | act_peg 130000/250000/400000의 optimizer_state.safetensors + optimizer_param_groups.json | 3×2 파일 | 1,237,897,521 |
+  | act_dart 체크포인트 010000~060000 | 6 | 3,715,075,242 |
+  | 합계 | | 27,862,600,379 (약 27.9 GB) |
+- 남는 것: act_peg 130000/250000/400000(가중치, rng_state, training_step), act_dart 070000(optimizer 포함, `last` 링크 유지, 재개 가능), best_v1(손대지 않음, optimizer 포함 591 MB), best_v2.
+- act_peg 37개 목록: 010000 020000 030000 040000 050000 060000 070000 080000 090000 100000 110000 120000 140000 150000 160000 170000 180000 190000 200000 210000 220000 230000 240000 260000 270000 280000 290000 300000 310000 320000 330000 340000 350000 360000 370000 380000 390000
+- 50k, 70k 체크포인트(추론 설정 비교에 쓴 것)도 삭제 대상이다. 결과는 위 표에 남아 있다.
+
+### act_dart 재개 (2026-12-18 10:57~)
+- vhdx 압축 후 C: 여유 92 GB. 10:57에 070000에서 재개, `ckpt-guard`(최근 2개 유지, 15 GB 미만이면 중지)와 `disk-watch`(5분 간격 기록)를 함께 실행.
+- **동시 평가 시험**: best_v2 추론 설정 비교를 함께 돌리자 200 step당 시간이 18.5 s에서 25 s로 늘었다(약 26% 감속, 기준 20% 초과). 평가를 중지하고 학습 종료 뒤로 미뤘다. VRAM은 2.1 / 8.2 GB로 여유가 있었고 병목은 CPU(렌더링, 비디오 디코딩)로 보인다.
+- **총 step 조정**: 평가를 멈춘 뒤 측정 속도는 10.0 step/s(GPU 84°C, 처음 1,000 step은 10.7). 210,000이면 14:52~15:01(기존 평균 9.6 step/s 기준)에 끝나 여유가 없다. 그래서 080000 저장 직후(11:15) 총 **200,000**으로 다시 시작했다. 남은 120,000 step의 예상 종료는 10.0 step/s면 14:36, 9.6 step/s면 14:44(추정).
+- 학습이 끝나면 `scripts/final_select.sh`(unit `final-select`, 로그 `outputs/logs/final_select.log`)가 이어서 실행된다. best_v2의 n20/n10/ensemble을 val 30개로 비교한다. n50은 기존 `val_400000_act_peg_n50`과 같은 가중치라 다시 돌리지 않는다. 최선 설정은 성공 수, 같으면 삽입 xy 오차 평균, 그래도 같으면 n50 순서로 미리 정했다. 이어서 15:00 이후 best_v2와 act_dart 최종을 그 설정으로 val 50개(50000~50049) 비교한다. test는 그 결과를 보고 손으로 한 번 실행한다.
