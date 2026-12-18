@@ -76,3 +76,23 @@
 - 추론 설정은 best_v2로 val 30개에서 골랐다. 규칙(성공 수 → 삽입 xy 오차 평균 → n50)은 결과를 보기 전에 `scripts/final_select.sh`에 적어 두었다. act_dart 최종에는 따로 설정 비교를 하지 않고 같은 설정을 썼다. 지시가 best_v2 비교만 요구했고, 학습 설정이 같다.
 - 후보 2개의 val 50개 결과가 32/50 대 31/50으로 사실상 같았다. 결과를 본 뒤 기준을 바꾸지 않으려고 성공 수 우선 규칙을 그대로 적용해 act_dart 160k를 골랐다. 단점으로 성공 시 평균 시간이 0.7 s 길다. 이 선택이 best_v2보다 낫다는 통계적 근거는 없다.
 - act_dart 총 step은 학습 시간 제한(15:00) 때문에 원래 계획 34만에서 16만이 됐다. best_v1(130k)에서 이어서 학습했으므로 누적 29만 step이다.
+
+## 선택 가점 VLA (2026-12-18)
+- **범위와 시한**: 토요일 18:00에 종료한다. 필수 제출물(README, 재현 테스트, 리포트)과 충돌하면 즉시 중단한다.
+- **별도 파일로 구현**: `env_lang.py`, `expert_lang.py`, `vla_*.py`. 기존 env/expert/평가 코드는 수정하지 않았다. LangPegEnv는 PegInHoleEnv를 상속하고, reset 때 `peg_*` 참조를 명령한 peg로 바꾼다. 그래서 기존 성공 판정과 전문가가 그대로 명령한 peg에 적용된다.
+- **구멍을 회색으로**: 기존 구멍 벽이 파란색이라 "blue"가 두 물체를 가리킬 수 있다. 언어 env에서만 회색으로 바꿨다.
+- **배치와 명령은 분리**: seed가 두 peg와 구멍의 배치를 정하고, 명령은 따로 준다. 평가는 같은 배치에서 두 명령을 각각 실행하는 짝 설계라서, 장면 차이 없이 명령에 따른 행동 차이를 볼 수 있다.
+- **SmolVLA + LoRA**
+  - 시작점: `lerobot/smolvla_base`(전체 4.5억 파라미터).
+  - 고정: vision encoder(`freeze_vision_encoder=true`)와 VLM 전체(`train_expert_only=true`).
+  - LoRA(r=16, alpha=16) 대상: lerobot 기본값인 action expert의 q/v projection, 그리고 state/action projection(`state_proj`, `action_in_proj`, `action_out_proj`, `action_time_mlp_in/out`). 학습 파라미터 742,656개.
+  - 이유: 8 GB GPU와 하룻밤 시간 제한, 데이터 100 에피소드라는 조건.
+- **배치**: batch 4, gradient accumulation 4(실효 16). lerobot의 step은 micro-batch 단위라 총 300,000 step은 optimizer 업데이트 75,000회, 120만 샘플(데이터 15,261 프레임의 약 79 epoch)이다.
+  - 학습률: 1e-4(smolvla 기본), warmup 1,000. cosine 감쇠 구간은 기본 30,000 대신 총 step으로 맞췄다. 그대로 두면 처음 1/10 뒤로는 최저 학습률(2.5e-6)에 머문다.
+- **입력 매핑**: front → camera1, wrist → camera2(`rename_map`). camera3은 비운다(`empty_cameras=0`이라 이미지 2장만 씀). state 7차원(관절 6 + 그리퍼)은 데이터 통계로 정규화한 뒤 32로 패딩한다. action 출력은 7차원.
+- **체크포인트**: 5,000 step마다, ckpt-guard로 최근 2개만 유지, 15 GB 미만이면 중지. 어댑터와 optimizer를 합쳐 개당 13 MB.
+- **한계(현재까지 아는 것)**
+  - 데이터가 명령당 50개뿐이다. 전문가 궤적은 노이즈 없이 수집했다(ACT 재학습의 DART 노이즈를 쓰지 않음).
+  - 최근 2개만 남기므로 중간 체크포인트를 val로 고를 수 없다. 79 epoch에서 과적합 여부는 평가로만 확인된다.
+  - 렌더링 비결정성(PROGRESS 참고) 때문에 평가 수치에는 실행마다의 흔들림이 섞인다.
+  - VLM(언어·시각)을 고정하므로 색 구분은 사전학습된 표현에 의존한다.
