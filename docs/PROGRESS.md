@@ -287,3 +287,12 @@
   - 100/100 저장(버림 0, 빨강·파랑 각 50), 15,261 프레임(task 0 = 7,627, task 1 = 7,634), 에피소드 평균 152.6 step(138~168), 959 s.
   - 모든 에피소드에서 명령한 peg를 처음 들어 올렸고 다른 peg는 삽입되지 않았다(저장 조건). 수집 전 시험 30회도 30/30.
 - 의존성: `pip install "lerobot[smolvla,peft-dep]==0.7.1"`로 16개 패키지가 새로 설치됐다(`requirements-vla.txt`). 기존 패키지의 버전은 바뀌지 않았다(설치 전후 pip freeze 비교).
+- **학습 가능성 확인**(2026-12-18 16:13, `STEPS=50 NAME=vla_probe bash scripts/vla_train.sh`)
+  - 설정: smolvla_base + LoRA r=16(alpha 16), `freeze_vision_encoder=true`, `train_expert_only=true`, batch 4, gradient accumulation 4(실효 16).
+  - lerobot의 "step"은 micro-batch 단위다(50 step = 200 샘플 = optimizer 업데이트 12.5회).
+  - 학습 파라미터 742,656개 / 전체 450,788,832개.
+  - **VRAM 최대 1,906 MiB**(nvidia-smi 1초 간격, 8,188 MiB 중). torch 기준 1.67 GB.
+  - **속도 0.187~0.199 s/step = 5.0~5.35 step/s**(20 샘플/s). 데이터 대기 0.001 s.
+  - 판단: 8 GB에 충분히 들어가므로 로컬에서 학습한다.
+  - 추론 경로: 50 step 체크포인트로 평가 1회(명령 2개)를 끝까지 실행했다. 에피소드 300 step에 15 s. 불러온 LoRA 가중치 74개가 저장값과 차이 0.
+  - 재개: 100 step 체크포인트에서 강제 종료 후 재개해 400까지 진행했고, 학습률 warmup이 이어졌다. 체크포인트(어댑터 + optimizer)는 개당 13 MB.
