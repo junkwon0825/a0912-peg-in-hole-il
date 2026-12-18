@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 log() { echo "$(date '+%F %T') $*"; }
 running() { case $(systemctl --user show -p ActiveState --value act-dart) in active|activating|reloading) return 0;; *) return 1;; esac; }
 while running; do sleep 60; done   # 'activating' = waiting for Restart=on-failure
-[ "$(readlink outputs/train/act_dart/checkpoints/last)" = 200000 ] || { log "act-dart stopped before 200000 (last=$(readlink outputs/train/act_dart/checkpoints/last)); not continuing"; exit 1; }
+[ "$(readlink outputs/train/act_dart/checkpoints/last)" = "${FINAL_STEP:-200000}" ] || { log "act-dart stopped before ${FINAL_STEP:-200000} (last=$(readlink outputs/train/act_dart/checkpoints/last)); not continuing"; exit 1; }
 log "act-dart finished: last -> $(readlink outputs/train/act_dart/checkpoints/last)"
 
 V2=outputs/checkpoints/best_v2/pretrained_model
