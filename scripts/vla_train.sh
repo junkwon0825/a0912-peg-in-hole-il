@@ -15,6 +15,8 @@ WORKERS=${WORKERS:-4}
 SAVE_FREQ=${SAVE_FREQ:-2000}
 LOG_FREQ=${LOG_FREQ:-10}
 R=${R:-16}
+PEFT=${PEFT:-0}  # 0: full action expert + projections (VLM incl. vision frozen); 1: LoRA r=R
+if [ "$PEFT" = 1 ]; then PEFT_ARGS=(--peft.method_type=LORA --peft.r="$R" --peft.lora_alpha="$R"); else PEFT_ARGS=(); fi
 DECAY=${DECAY:-$STEPS}  # cosine decay over the whole run (preset 30000 would leave the rest at the floor lr)
 OUT=outputs/train/$NAME
 if [ "${RESUME:-0}" = auto ]; then  # for Restart=on-failure: continue if a checkpoint exists
@@ -34,7 +36,7 @@ exec lerobot-train \
   --policy.freeze_vision_encoder=true \
   --policy.train_expert_only=true \
   --policy.scheduler_decay_steps="$DECAY" \
-  --peft.method_type=LORA --peft.r="$R" --peft.lora_alpha="$R" \
+  "${PEFT_ARGS[@]}" \
   --rename_map='{"observation.images.front": "observation.images.camera1", "observation.images.wrist": "observation.images.camera2"}' \
   --accelerator.gradient_accumulation.steps="$ACCUM" \
   --output_dir="$OUT" \

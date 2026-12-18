@@ -82,7 +82,7 @@
 - **별도 파일로 구현**: `env_lang.py`, `expert_lang.py`, `vla_*.py`. 기존 env/expert/평가 코드는 수정하지 않았다. LangPegEnv는 PegInHoleEnv를 상속하고, reset 때 `peg_*` 참조를 명령한 peg로 바꾼다. 그래서 기존 성공 판정과 전문가가 그대로 명령한 peg에 적용된다.
 - **구멍을 회색으로**: 기존 구멍 벽이 파란색이라 "blue"가 두 물체를 가리킬 수 있다. 언어 env에서만 회색으로 바꿨다.
 - **배치와 명령은 분리**: seed가 두 peg와 구멍의 배치를 정하고, 명령은 따로 준다. 평가는 같은 배치에서 두 명령을 각각 실행하는 짝 설계라서, 장면 차이 없이 명령에 따른 행동 차이를 볼 수 있다.
-- **SmolVLA + LoRA**
+- **SmolVLA + LoRA** (첫 구성, 16:20에 아래 '학습 대상 변경'으로 대체)
   - 시작점: `lerobot/smolvla_base`(전체 4.5억 파라미터).
   - 고정: vision encoder(`freeze_vision_encoder=true`)와 VLM 전체(`train_expert_only=true`).
   - LoRA(r=16, alpha=16) 대상: lerobot 기본값인 action expert의 q/v projection, 그리고 state/action projection(`state_proj`, `action_in_proj`, `action_out_proj`, `action_time_mlp_in/out`). 학습 파라미터 742,656개.
@@ -96,3 +96,16 @@
   - 최근 2개만 남기므로 중간 체크포인트를 val로 고를 수 없다. 79 epoch에서 과적합 여부는 평가로만 확인된다.
   - 렌더링 비결정성(PROGRESS 참고) 때문에 평가 수치에는 실행마다의 흔들림이 섞인다.
   - VLM(언어·시각)을 고정하므로 색 구분은 사전학습된 표현에 의존한다.
+
+### VLA 학습 대상 변경 (2026-12-18 16:20, 사용자 지적)
+- **확인 결과**: 첫 구성(LoRA r=16)에서는 state/action projection의 원래 가중치가 고정돼 있었다. rank-16 LoRA만 학습됐다.
+  - 학습 파라미터 742,656개: action expert q/v LoRA 645,120개, state_proj LoRA 15,872개, action_in_proj 12,032개, action_out_proj 12,032개, action_time_mlp_in 34,560개, action_time_mlp_out 23,040개.
+  - smolvla_base는 6차원 데이터로 사전학습됐고, A0912는 7차원(관절 6 + 그리퍼)이다. 7번째 입출력 차원을 저랭크 보정만으로 배우게 하는 것은 부적절하다고 판단해 학습을 멈췄다(2,000 step, 모두 버림).
+- **새 구성**: PEFT 없이 `train_expert_only=true`, `freeze_vision_encoder=true`.
+  - 학습 대상: action expert 전체(98,245,840)와 projection 5개 전체(state_proj 31,680, action_in_proj 23,760, action_out_proj 23,072, action_time_mlp_in 1,037,520, action_time_mlp_out 519,120). 합계 99,880,992개.
+  - 고정: VLM(vision encoder 포함) 350,165,184개.
+  - 50 step 재측정: VRAM 최대 2,578 MiB(LoRA 1,906), 0.187~0.196 s/step(LoRA와 같음). 속도가 같으므로 이 구성으로 바꿨다.
+  - 결과적으로 LoRA는 쓰지 않는다. 학습 대상 전체가 전체 학습이라 LoRA를 겹칠 이유가 없다. `PEFT=1`로 이전 구성을 재현할 수 있다.
+  - 체크포인트가 개당 1.26 GB(가중치 869 MB + optimizer 394 MB)로 커진다. rolling 2개와 5만 step 보존본(가중치만, 최대 6개)을 합쳐 약 8 GB로 예상한다.
+- **중간 체크포인트 보존**: ckpt-guard의 `KEEP_EVERY=50000`으로 5만 step마다 가중치를 `outputs/checkpoints/vla_keep/<step>/`(SHA256SUMS 포함)에 복사한다. rolling 삭제 대상이 아니다.
+- **토요일 체크포인트 선택 절차**: 보존본(5만~30만)을 검증 seed 121000~121009(명령별 10회, 같은 배치에 두 명령)로 비교해 하나를 고른다. 그다음에만 테스트 seed 120000~120019(명령별 20회)로 한 번 평가한다.

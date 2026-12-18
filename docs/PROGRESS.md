@@ -296,3 +296,8 @@
   - 판단: 8 GB에 충분히 들어가므로 로컬에서 학습한다.
   - 추론 경로: 50 step 체크포인트로 평가 1회(명령 2개)를 끝까지 실행했다. 에피소드 300 step에 15 s. 불러온 LoRA 가중치 74개가 저장값과 차이 0.
   - 재개: 100 step 체크포인트에서 강제 종료 후 재개해 400까지 진행했고, 학습률 warmup이 이어졌다. 체크포인트(어댑터 + optimizer)는 개당 13 MB.
+- **본 학습 재시작(16:27)**: LoRA 구성을 2,000 step에서 멈추고 버렸다(이유는 DECISIONS.md '학습 대상 변경').
+  - 새 구성: action expert 전체와 projection 전체(99,880,992개), VLM 고정. 50 step 재측정 결과 VRAM 최대 2,578 MiB, 0.187~0.196 s/step.
+  - 총 300,000 step(micro-batch 4, accumulation 4), 5,000 step마다 저장, rolling 2개, 5만 step마다 `outputs/checkpoints/vla_keep/`에 보존.
+  - 예상 종료: 5.0 step/s면 토요일 09:08, 5.3 step/s면 08:10(추정). 시작 직후 0.182~0.186 s/step, VRAM 2,566 MiB.
+  - systemd unit `vla-train`(Restart=on-failure, RESUME=auto), 가드 `ckpt-guard-vla`, 로그 `outputs/logs/vla_smolvla.log`.
