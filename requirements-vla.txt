@@ -1,0 +1,16 @@
+annotated-doc==0.0.7
+annotated-types==0.8.0
+docopt==0.6.2
+markdown-it-py==4.4.0
+mdurl==0.1.2
+num2words==0.5.14
+peft==0.22.0
+pydantic==2.14.4
+pydantic_core==2.50.5
+regex==2026.12.10
+rich==15.0.0
+shellingham==1.5.4
+tokenizers==0.23.3
+transformers==5.22.2
+typer==0.29.4
+typing-inspection==0.4.5
