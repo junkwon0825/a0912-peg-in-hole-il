@@ -9,7 +9,9 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 . .venv/bin/activate
 log() { echo "$(date '+%F %T') $*"; }
-while systemctl --user is-active -q act-dart; do sleep 60; done
+running() { case $(systemctl --user show -p ActiveState --value act-dart) in active|activating|reloading) return 0;; *) return 1;; esac; }
+while running; do sleep 60; done   # 'activating' = waiting for Restart=on-failure
+[ "$(readlink outputs/train/act_dart/checkpoints/last)" = 200000 ] || { log "act-dart stopped before 200000 (last=$(readlink outputs/train/act_dart/checkpoints/last)); not continuing"; exit 1; }
 log "act-dart finished: last -> $(readlink outputs/train/act_dart/checkpoints/last)"
 
 V2=outputs/checkpoints/best_v2/pretrained_model
