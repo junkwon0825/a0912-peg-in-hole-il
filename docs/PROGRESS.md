@@ -275,3 +275,15 @@
   - 내려오는 순간 입구 면적의 29~66%는 peg에 가려져 있다(202~318 / 460~483 px).
   - front 카메라에서는 입구가 13×7~10 px이고 여유 2 mm가 1 px 미만(0.38~0.46 px/mm)이다.
   - 이 해상도에서 2 mm 정밀 정렬은 1~2 px 수준의 판별을 요구한다. 정렬 오차가 주된 실패 원인인 것과 맞는다.
+
+## 선택 가점: VLA (2026-12-18 시작, 종료 시한 토요일 18:00, 필수 제출물과 충돌하면 즉시 중단)
+- **작업**: 빨간 peg와 파란 peg, 구멍 1개. 명령은 "insert the red peg into the hole" 또는 "insert the blue peg into the hole".
+  - 구현: `src/peginhole/env_lang.py`, `src/peginhole/expert_lang.py`. 기존 env와 expert는 수정하지 않았다.
+  - 판정: 성공은 명령한 peg에 대해 기존 조건을 그대로 쓴다. 추가로 처음 들어 올린 peg(`first_lifted`)와 다른 peg의 삽입 여부(`other_inserted`)를 판정한다.
+  - 테스트: `tests/test_env_lang.py` 6개. 명령한 peg를 넣으면 성공, 다른 peg를 넣으면 실패, 배치는 명령과 무관, 기존 env는 그대로. 기존 11개를 합쳐 17개 모두 통과.
+- **seed**: 학습 20000~29999(빨강은 짝수 seed, 파랑은 홀수 seed). 평가용은 120000~이다(기존 val 50000~, test 100000~와 겹치지 않음).
+- **장면**: 두 peg는 영역 A에서 80 mm 이상, 구멍에서 130 mm 이상 떨어뜨린다. 이 env에서만 구멍을 회색으로 바꿨다(이유는 DECISIONS.md). `outputs/vla/scene.png`.
+- **데이터**: `python scripts/vla_collect.py --per-color 50` → `outputs/datasets/peg_lang`.
+  - 100/100 저장(버림 0, 빨강·파랑 각 50), 15,261 프레임(task 0 = 7,627, task 1 = 7,634), 에피소드 평균 152.6 step(138~168), 959 s.
+  - 모든 에피소드에서 명령한 peg를 처음 들어 올렸고 다른 peg는 삽입되지 않았다(저장 조건). 수집 전 시험 30회도 30/30.
+- 의존성: `pip install "lerobot[smolvla,peft-dep]==0.7.1"`로 16개 패키지가 새로 설치됐다(`requirements-vla.txt`). 기존 패키지의 버전은 바뀌지 않았다(설치 전후 pip freeze 비교).
