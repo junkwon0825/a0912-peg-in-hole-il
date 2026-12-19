@@ -378,6 +378,16 @@
 
 ## 부록: 재현 방법
 README.md 참조: 설치 → 자산 빌드 → 검증 → 데이터 수집 → 학습 → 평가.
+- 가중치·데이터셋 (Hugging Face Hub, 공개):
+
+| 대상 | 링크 | 용량 |
+|---|---|---|
+| ACT 최종 모델 best_v3 (act_dart 160k) | https://huggingface.co/rnjswns0825/a0912-peg-in-hole-act | 197 MiB |
+| SmolVLA 100k (VLA test에 쓴 체크포인트) | https://huggingface.co/rnjswns0825/a0912-peg-lang-smolvla-100k | 868 MiB |
+| 데이터셋 peg_in_hole (전문가 150 에피소드, seed 0~149) | https://huggingface.co/datasets/rnjswns0825/a0912-peg-in-hole | 114 MiB |
+| 데이터셋 peg_in_hole_dart (위 150 + DART 노이즈 150, best_v3 학습용) | https://huggingface.co/datasets/rnjswns0825/a0912-peg-in-hole-dart | 245 MiB |
+| 데이터셋 peg_lang (언어 명령 100 에피소드) | https://huggingface.co/datasets/rnjswns0825/a0912-peg-lang | 77 MiB |
+
 - 클린 클론 재현 테스트(2026-12-19)
   - 테스트 17개 통과.
   - 전문가 10/10.

@@ -82,8 +82,17 @@ python scripts/06_evaluate.py --ckpt outputs/checkpoints/best_v3/pretrained_mode
 | best_v3 val seed 50000~50009 | 6/10 성공, 기존 기록과 10/10 에피소드 결과(성공·실패 유형) 일치. 완료 시간은 1개(50006)가 0.05 s, 삽입 xy 오차는 최대 0.16 mm 차이 |
 
 ## 가중치·데이터셋 (Hugging Face Hub)
-`scripts/08_upload_hub.py`가 best_v3(197 MiB), VLA 100k(868 MiB), 데이터셋 peg_in_hole(114 MiB)·peg_lang(77 MiB)을 올립니다. `--yes` 없이 실행하면 목록과 용량만 보여 주고 아무것도 보내지 않습니다. 폴더 구조를 그대로 올리므로 내려받은 뒤 `outputs/checkpoints/best_v3/` 등 같은 위치에 두면 위 명령이 그대로 동작합니다.
-- 링크: {Hub 링크 자리}
+공개 저장소(로그인 없이 받을 수 있음). 올린 스크립트는 `scripts/08_upload_hub.py`이고, `--yes` 없이 실행하면 목록과 용량만 보여 줍니다. 폴더 구조를 그대로 올리므로 내려받은 뒤 `outputs/checkpoints/best_v3/` 등 같은 위치에 두면 위 명령이 그대로 동작합니다.
+
+| 대상 | 링크 | 용량 |
+|---|---|---|
+| ACT 최종 모델 best_v3 (act_dart 160k) | https://huggingface.co/rnjswns0825/a0912-peg-in-hole-act | 197 MiB |
+| SmolVLA 100k (VLA test에 쓴 체크포인트) | https://huggingface.co/rnjswns0825/a0912-peg-lang-smolvla-100k | 868 MiB |
+| 데이터셋 peg_in_hole (전문가 150 에피소드, seed 0~149) | https://huggingface.co/datasets/rnjswns0825/a0912-peg-in-hole | 114 MiB |
+| 데이터셋 peg_in_hole_dart (위 150 + DART 노이즈 150, best_v3 학습용) | https://huggingface.co/datasets/rnjswns0825/a0912-peg-in-hole-dart | 245 MiB |
+| 데이터셋 peg_lang (언어 명령 100 에피소드) | https://huggingface.co/datasets/rnjswns0825/a0912-peg-lang | 77 MiB |
+
+받는 예: `hf download rnjswns0825/a0912-peg-in-hole-act --local-dir outputs/checkpoints/best_v3` 후 `(cd outputs/checkpoints/best_v3 && sha256sum -c SHA256SUMS)`.
 
 ## 선택 과제: 언어 조건 VLA (SmolVLA) — 실패
 빨강·파랑 peg 두 개와 구멍 하나를 두고 "insert the red/blue peg into the hole" 명령을 따르는 과제입니다. 기존 env/전문가는 바꾸지 않고 별도 파일(`src/peginhole/env_lang.py`, `expert_lang.py`, `scripts/vla_*.py`)로 만들었습니다. 추가 의존성: `pip install -r requirements-vla.txt`.
