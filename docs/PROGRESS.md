@@ -324,3 +324,9 @@
   - 개루프(`scripts/vla_diag_openloop.py 20000 red`): 전문가 궤적을 따라가며 5 step마다 새 chunk의 첫 action을 비교. 관절 평균 절대오차 0.001~0.002 rad, 그리퍼 0.037. 입력 파이프라인(카메라 매핑·정규화·state 순서)은 정상.
   - 폐루프(`scripts/vla_diag_trainseeds.py 300000`): 학습 seed 20000~20009에서 학습 때와 같은 명령이면 목표 선택 10/10, 성공 4/10. 같은 배치에 명령만 바꾸면 목표 선택 0/10(다른 peg를 든 경우 2, 아무것도 못 든 경우 8).
   - 해석: 정책이 명령문이 아니라 배치(장면)→궤적을 외웠다. 새 배치에서는 접근 단계부터 grasp에 실패한다.
+
+## 제출 준비 (2026-12-19)
+- README.md 작성.
+- **클린 재현 테스트**(`git clone` 69c39d6 → 새 venv에 requirements.lock.txt 설치 → best_v3만 복사)
+  - `00_check_env.py`: CUDA True, 렌더 성공. `pytest tests`: 17 passed. `03_scripted_demo.py --n 10`: 10/10, xy 오차 평균 0.101 / 최대 0.189 mm.
+  - best_v3 SHA256SUMS 전체 일치. `06_evaluate.py --split val --n 10 --n-action-steps 50 --tag repro`: 6/10. 기존 `val_160000_act_dart_n50_v50` 앞 10개와 성공·실패 유형 10/10 일치. 완료 시간 차이 1건(50006, 6.60 → 6.65 s), 삽입 xy 오차 차이 최대 0.16 mm(렌더링 비결정성).
