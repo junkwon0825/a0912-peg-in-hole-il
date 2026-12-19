@@ -3,7 +3,7 @@
 """
 import sys, importlib.util, json
 from pathlib import Path
-ROOT = Path("/home/jun0/projects/a0912-peg-in-hole-il"); sys.path.insert(0, str(ROOT/"src"))
+ROOT = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(ROOT/"src"))
 from peginhole import gl  # noqa
 spec = importlib.util.spec_from_file_location("ve", ROOT/"scripts/vla_evaluate.py"); ve = importlib.util.module_from_spec(spec); spec.loader.exec_module(ve)
 from peginhole.env_lang import LangPegEnv

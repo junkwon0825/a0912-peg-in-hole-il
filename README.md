@@ -35,7 +35,8 @@ python scripts/00_check_env.py               # 버전, CUDA, 오프스크린 렌
 python -m pytest tests                       # 17개
 ```
 - 렌더링은 EGL입니다. WSL2에서는 Mesa D3D12로 GPU 렌더링을 씁니다(`src/peginhole/gl.py`). 소프트웨어 렌더링을 강제하려면 `GALLIUM_DRIVER=llvmpipe`.
-- 로봇 모델(`assets/`)은 변환된 결과가 저장소에 들어 있습니다. 원본(doosan-robot2, mujoco_menagerie)에서 다시 만들려면 `python scripts/01_build_robot.py --ext ~/projects/_ext`.
+- 로봇 모델(`assets/`)은 변환된 결과가 저장소에 들어 있습니다. 원본(doosan-robot2, mujoco_menagerie)에서 다시 만들려면 두 저장소를 한 폴더(`<EXT>/doosan-robot2`, `<EXT>/mujoco_menagerie`)에 clone한 뒤 `python scripts/01_build_robot.py --ext <EXT>`.
+- 아래 명령은 모두 저장소 루트에서 실행합니다.
 
 ## 전체 파이프라인
 ```bash
@@ -44,12 +45,14 @@ python scripts/03_scripted_demo.py                    # 전문가 seed 0~49 성�
 python scripts/04_collect_dataset.py --episodes 150   # outputs/datasets/peg_in_hole (seed 0~149)
 python scripts/check_dataset.py
 bash scripts/05_train.sh                              # ACT act_peg 400k step (→ best_v1=130k, best_v2=400k)
+mkdir -p outputs/checkpoints && cp -r outputs/train/act_peg/checkpoints/130000 outputs/checkpoints/best_v1
 # DART 재학습: 노이즈 데이터 수집 → 병합 → 정규화 통계 고정 → best_v1에서 이어 학습
 python scripts/04_collect_dataset.py --noise --start-seed 150 --episodes 150 --root outputs/datasets/peg_in_hole_noise
 python scripts/merge_datasets.py outputs/datasets/peg_in_hole_dart outputs/datasets/peg_in_hole outputs/datasets/peg_in_hole_noise
 python scripts/pin_stats.py outputs/datasets/peg_in_hole_dart outputs/checkpoints/best_v1/pretrained_model
 DATASET=outputs/datasets/peg_in_hole_dart INIT=outputs/checkpoints/best_v1/pretrained_model NAME=act_dart \
   STEPS=160000 bash scripts/05_train.sh               # 최종 160k → best_v3
+cp -r outputs/train/act_dart/checkpoints/160000 outputs/checkpoints/best_v3
 python scripts/06_evaluate.py --ckpt outputs/checkpoints/best_v3/pretrained_model --split val --n 50 --n-action-steps 50
 python scripts/06_evaluate.py --ckpt outputs/checkpoints/best_v3/pretrained_model --split test --n-action-steps 50 --tag n50   # 1회만 (test_best_v3_n50)
 python scripts/07_make_videos.py                      # 결과 영상
@@ -78,6 +81,10 @@ python scripts/06_evaluate.py --ckpt outputs/checkpoints/best_v3/pretrained_mode
 | best_v3 SHA256 | 전체 일치 |
 | best_v3 val seed 50000~50009 | 6/10 성공, 기존 기록과 10/10 에피소드 결과(성공·실패 유형) 일치. 완료 시간은 1개(50006)가 0.05 s, 삽입 xy 오차는 최대 0.16 mm 차이 |
 
+## 가중치·데이터셋 (Hugging Face Hub)
+`scripts/08_upload_hub.py`가 best_v3(197 MiB), VLA 100k(868 MiB), 데이터셋 peg_in_hole(114 MiB)·peg_lang(77 MiB)을 올립니다. `--yes` 없이 실행하면 목록과 용량만 보여 주고 아무것도 보내지 않습니다. 폴더 구조를 그대로 올리므로 내려받은 뒤 `outputs/checkpoints/best_v3/` 등 같은 위치에 두면 위 명령이 그대로 동작합니다.
+- 링크: {Hub 링크 자리}
+
 ## 선택 과제: 언어 조건 VLA (SmolVLA) — 실패
 빨강·파랑 peg 두 개와 구멍 하나를 두고 "insert the red/blue peg into the hole" 명령을 따르는 과제입니다. 기존 env/전문가는 바꾸지 않고 별도 파일(`src/peginhole/env_lang.py`, `expert_lang.py`, `scripts/vla_*.py`)로 만들었습니다. 추가 의존성: `pip install -r requirements-vla.txt`.
 
@@ -89,8 +96,13 @@ python scripts/06_evaluate.py --ckpt outputs/checkpoints/best_v3/pretrained_mode
 ```
 assets/            로봇+그리퍼+작업대 MJCF와 메시 (01_build_robot.py 결과)
 src/peginhole/     config(과제 정의), env, expert(스크립트 전문가), ik, gl(렌더 백엔드), env_lang/expert_lang(VLA)
-scripts/           00~07 파이프라인, check_*/diagnose_* 검증 도구, vla_* 선택 과제
+scripts/           00~07 파이프라인, 08 Hub 업로드, check_*/diagnose_* 검증 도구, vla_* 선택 과제
 tests/             env 성공 판정·재현성(test_env.py), 언어 env(test_env_lang.py)
 docs/              PROGRESS.md(진행·수치), DECISIONS.md(결정·이유)
 outputs/           데이터셋, 학습 결과, 체크포인트, 평가 CSV/JSON, 영상 (git 제외)
 ```
+
+## 라이선스·출처
+- 로봇: [doosan-robotics/doosan-robot2](https://github.com/doosan-robotics/doosan-robot2) `dsr_description2`의 A0912 URDF·메시. Apache License 2.0, Copyright 2025 Doosan Robotics Inc. 원문: `assets/doosan_a0912/LICENSE`. 변경: DAE 메시를 STL로 변환, `a0912.urdf`에 MuJoCo 변환용 태그·world 링크를 넣고 메시 경로를 STL로 교체, MJCF로 변환한 뒤 actuator·접촉 설정 추가(`scripts/01_build_robot.py`).
+- 그리퍼: [google-deepmind/mujoco_menagerie](https://github.com/google-deepmind/mujoco_menagerie) `robotiq_2f85`. BSD-2-Clause(Copyright (c) 2013, ROS-Industrial). 원문: `assets/robotiq_2f85/LICENSE`, 출처 설명 `assets/robotiq_2f85/README.md`. `assets/robotiq_2f85/`의 파일은 원본과 동일하고, `assets/a0912_2f85.xml`에서 A0912 플랜지에 부착하고 wrist 카메라를 추가했습니다.
+- 사용한 upstream commit은 `docs/REPORT.md` 1절에 있습니다.
