@@ -4,6 +4,8 @@ Doosan A0912 팔과 Robotiq 2F-85 그리퍼로 원기둥 peg(지름 20 mm)를 �
 
 - 시뮬레이터 MuJoCo 3.17.0, 학습 lerobot 0.7.1(ACT), torch 2.15.0
 - 개발 환경: WSL2 Ubuntu 24.04, Python 3.12.3, RTX 4060 Laptop 8 GB
+- **결과 리포트: [`docs/REPORT.md`](docs/REPORT.md)**
+- **결과 영상:** 요약 [`outputs/videos/test_summary.mp4`](outputs/videos/test_summary.mp4), 개별 `outputs/videos/test/` (영상은 git에 포함되지 않음. 제출용 링크: {영상 링크 자리})
 - 진행 기록과 모든 수치: [`docs/PROGRESS.md`](docs/PROGRESS.md) / 설계 결정과 이유: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
 ## 결과 (최종 모델 best_v3 = act_dart 160k, test 1회 실행)
