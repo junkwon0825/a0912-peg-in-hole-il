@@ -189,7 +189,7 @@
 - 최대 벽 관통은 1.81 mm다.
 - (i) 76%는 val 64%보다 높지만 신뢰구간이 겹친다. 표본 50개의 seed 차이로 본다.
 
-**결과 영상**(`scripts/07_make_videos.py`): front 카메라 480×640에 캡션(조건, seed, 결과, 시간)을 넣었다. 20 fps, H.264.
+**결과 영상**([Google Drive 폴더](https://drive.google.com/drive/folders/15UHSpmkc4M1zs7mdOl-F137DC7aPNPnP?usp=drive_link), 생성: `scripts/07_make_videos.py`): front 카메라 480×640에 캡션(조건, seed, 결과, 시간)을 넣었다. 20 fps, H.264.
 
 | 파일 (`outputs/videos/test/`) | 내용 | 길이 / 크기 |
 |---|---|---|
